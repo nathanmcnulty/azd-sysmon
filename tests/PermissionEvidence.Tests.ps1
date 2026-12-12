@@ -1,3 +1,4 @@
+#requires -Version 7.6
 Describe 'Permission manifest evidence' {
   It 'matches the SHA-256 of each referenced source file' {
     $repositoryRoot = Split-Path $PSScriptRoot -Parent
