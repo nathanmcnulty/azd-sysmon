@@ -25,6 +25,9 @@ jobs:
     name: PowerShell ${{ matrix.runtime }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    env:
+      AZURE_BICEP_USE_BINARY_FROM_PATH: "false"
+      BICEP_VERSION: "0.46.1"
     strategy:
       fail-fast: false
       matrix:
@@ -64,8 +67,15 @@ jobs:
         run: |
           & $env:POWERSHELL_PATH -NoLogo -NoProfile -NonInteractive -Command "Install-Module Pester -RequiredVersion 6.2.0 -Force -Scope CurrentUser -ErrorAction Stop; Import-Module Pester -RequiredVersion 6.2.0 -ErrorAction Stop; Write-Host (Get-Module Pester).Version"
           if ($LASTEXITCODE -ne 0) { throw 'Pester installation/import failed.' }
-          az bicep install --version v0.46.1
+          az bicep install --version "v${env:BICEP_VERSION}"
           if ($LASTEXITCODE -ne 0) { throw 'Bicep installation failed.' }
+          $installed = ((az bicep version) -join [Environment]::NewLine).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Bicep version query failed.' }
+          $expected = 'Bicep CLI version {0} (' -f $env:BICEP_VERSION
+          if (-not $installed.StartsWith($expected, [StringComparison]::Ordinal)) {
+            throw "Expected Bicep $env:BICEP_VERSION, got: $installed"
+          }
+          $installed
       - name: Run static, package and behavioral validation
         env:
           POWERSHELL_PATH: ${{ steps.runtime.outputs.path }}
