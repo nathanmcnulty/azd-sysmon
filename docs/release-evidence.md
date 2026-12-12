@@ -37,6 +37,8 @@ any deployment or cleanup command. Disabled features need no extra permission.
 - [ ] Review README/operations/validation links, action SHAs, catalog display
   metadata, public repository metadata and review settings. Required checks,
   catalog enforcement, tags and releases retain their separate approval gates.
+- [ ] Follow the [source release provenance procedure](release-attestation.md)
+  before accepting release evidence for any public asset.
 - [ ] Name the rollback owner. Review receipt-bound cleanup before deployment;
   preserve adopted objects and unrelated resources. Separately authorize any
   assignment expansion, reboot, device execution or software removal.
