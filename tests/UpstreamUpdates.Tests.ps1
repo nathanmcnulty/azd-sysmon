@@ -43,6 +43,24 @@ Describe 'Upstream input monitoring' {
         @($report.checks).Count | Should -Be 3
     }
 
+    It 'selects the latest published stable config from an actual JSON-array shaped response' {
+        Mock Invoke-RestMethod {
+            # Invoke-RestMethod writes the JSON array as a single pipeline object.
+            ,@(
+                [pscustomobject]@{ tag_name = 'configs-test'; published_at = '2026-09-20T00:00:00Z'; draft = $false; prerelease = $false }
+                [pscustomobject]@{ tag_name = 'configs-prerelease'; published_at = '2026-09-25T00:00:00Z'; draft = $false; prerelease = $true }
+                [pscustomobject]@{ tag_name = 'configs-draft'; published_at = '2026-09-26T00:00:00Z'; draft = $true; prerelease = $false }
+                [pscustomobject]@{ tag_name = 'other-release'; published_at = '2026-09-27T00:00:00Z'; draft = $false; prerelease = $false }
+                [pscustomobject]@{ tag_name = 'configs-new'; published_at = '2026-09-24T00:00:00Z'; draft = $false; prerelease = $false }
+            )
+        }
+        $report = Get-AzdSysmonUpstreamUpdateReport -AmaManifestPath $script:amaManifest -SysmonManifestPath $script:sysmonManifest -SysmonReleaseApiUri 'https://example.test/releases' -DownloadFile $script:download
+        $release = @($report.updates | Where-Object { $_.kind -eq 'Sysmon Modular release' })
+        $release.Count | Should -Be 1
+        $release[0].observed | Should -BeExactly 'configs-new'
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+    }
+
     It 'reports an AMA hash change without rewriting the manifest' {
         $script:payloads['https://example.test/ama.msi'] = [Text.Encoding]::UTF8.GetBytes('ama-new')
         $report = Get-AzdSysmonUpstreamUpdateReport -AmaManifestPath $script:amaManifest -SysmonManifestPath $script:sysmonManifest -SysmonReleaseApiUri 'https://example.test/releases' -DownloadFile $script:download -ReleaseRequest $script:releaseRequest
