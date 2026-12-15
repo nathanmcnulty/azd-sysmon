@@ -18,7 +18,8 @@ function Invoke-UpstreamDownload {
 
 function Invoke-SysmonReleaseRequest {
     param([Parameter(Mandatory)][string]$Uri)
-    return Invoke-RestMethod -Uri $Uri -Headers @{ 'User-Agent' = 'azd-sysmon-upstream-monitor'; Accept = 'application/vnd.github+json' } -ErrorAction Stop
+    $releases = Invoke-RestMethod -Uri $Uri -Headers @{ 'User-Agent' = 'azd-sysmon-upstream-monitor'; Accept = 'application/vnd.github+json' } -ErrorAction Stop
+    foreach ($release in $releases) { $release }
 }
 
 function New-UpdateRecord {
