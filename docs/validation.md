@@ -78,6 +78,15 @@ on hosted Windows Server 2022 and 2025. SYS-002 is complete for this image and
 configuration; clean-client MSI, Defender Live Response and broader recovery
 qualification remain separate backlog gates. This is not release authorization.
 
+## Azure VM source alignment, 16 December 2026
+
+The Azure VM path in this revision uses the same hook and helper bytes,
+generated installer, Bicep and bundled configuration as the Server 2025
+trial above. The intervening Windows Installer metadata changes apply to
+the separate Intune AMA application path. The VM trial above therefore
+continues to describe the tested VM code and configuration. It does not
+qualify the changed Intune package builder or a full `azd down` execution.
+
 ## Earlier client pilot
 
 The September 20, 2026 validation used a Windows 11 pilot device managed by
