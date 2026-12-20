@@ -2,6 +2,14 @@
 
 `Build-AmaPackage.ps1` obtains the Microsoft Azure Monitor Agent Windows client MSI from the exact `download.microsoft.com` URL in `config/ama-client-release.json`. It checks the pinned SHA-256 and a valid Microsoft Authenticode signature, then stores the MSI in `.artifacts/ama/`. The MSI is intentionally not committed.
 
+Use the Azure Monitor Agent VM extension on ordinary Azure VMs, including VMs
+running a Windows 11 client image. The pinned Windows client MSI rejects
+installation on those VMs. See [Microsoft's supported device types and installation methods](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-windows-client#supported-device-types).
+
+For clean MSI validation, select a supported disposable Windows client with
+AMA absent, such as a physical Windows 11 workstation that meets the
+[client installer prerequisites](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-windows-client#prerequisites).
+
 `Deploy-IntuneAmaApplication.ps1` publishes that MSI as an Intune `windowsMobileMSI` line-of-business application. It encrypts the content with the `ProfileVersion1` layout, waits for the Intune upload URI and commit states with bounded polling, commits the content version, and makes a required group assignment.
 
 The publisher needs the **object ID**, not the display name, of the intended group. Resolve and review the object ID for your pilot device group before publishing:
@@ -15,7 +23,7 @@ pwsh -File .\scripts\Deploy-IntuneAmaApplication.ps1 `
   -EnvironmentName default
 ```
 
-The delegated scope is `DeviceManagementApps.ReadWrite.All`, together with an Intune role that can manage mobile applications and assignments. Authentication uses the checked-in `Azd.GraphAuthentication` 0.1.1 component and its normal cached broker/browser flow; it never uses device-code authentication.
+The delegated scope is `DeviceManagementApps.ReadWrite.All`, together with an Intune role that can manage mobile applications and assignments. Authentication uses the checked-in `Azd.GraphAuthentication` 0.2.0 component and its normal cached broker/browser flow; it never uses device-code authentication.
 
 The app is named `Azure Monitor Agent (azd-sysmon)` and is marked in its description. The publisher refuses duplicate names, an unmarked same-name app unless `-AdoptExisting` is explicit, and any existing assignment that is not the requested unfiltered group. Re-running for the same committed release refreshes only the app metadata and required group assignment; it does not upload another content version. SAS URLs and Graph tokens are never written to output.
 
