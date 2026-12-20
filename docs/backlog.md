@@ -862,7 +862,7 @@ Deferred existing follow-up&colon; Validate the Azure VM path on a disposable Wi
 
 Review SYS-002 against the current repository state. Its status or authorization class is not eligible for an actionable generated handoff. Do not claim or execute it without explicit selection, satisfied dependencies, and every required authorization. Never interpret this generated view as approval.
 
-## SYS-003: Repeat AMA installation on a clean Windows client or VM that did not have AMA preinstalled
+## SYS-003: Validate a clean install of the pinned AMA client MSI on a supported disposable Windows client
 
 - **Kind:** verification
 - **Priority:** P1
@@ -874,7 +874,7 @@ Review SYS-002 against the current repository state. Its status or authorization
 
 **Problem:**
 
-Deferred existing follow-up&colon; Repeat AMA installation on a clean Windows client or VM that did not have AMA preinstalled. Record first install, reboot or pending behavior, repair or detection behavior, product code, version, and endpoint heartbeat.
+Validate the pinned AMA client MSI on a supported disposable Windows client with no preinstalled AMA. Ordinary Azure IaaS VMs use the AMA extension covered by SYS-002.
 
 **Scope:**
 
@@ -885,7 +885,9 @@ Deferred existing follow-up&colon; Repeat AMA installation on a clean Windows cl
 
 **Acceptance:**
 
-- Repeat AMA installation on a clean Windows client or VM that did not have AMA preinstalled. Record first install, reboot or pending behavior, repair or detection behavior, product code, version, and endpoint heartbeat.
+- Confirm the target meets Microsoft client installer prerequisites and has no preinstalled AMA. Before installing, run scripts/Build-AmaPackage.ps1 on native Windows to verify the exact MSI against config/ama-client-release.json, including its pinned SHA-256 and valid Microsoft Authenticode signature. Record first install, reboot or pending behavior, repair or detection behavior, product code, and version. Verify that the expected Azure Monitor Agent service is running on the same target.
+- A standalone install-only receipt needs no new DCR. For full SYS-003 completion, verify a fresh endpoint heartbeat from the exact target through an existing supported client collection path. Exclude tenant-wide changes, including DCRs and monitored-object associations.
+- Verify authorized teardown of the disposable target and retain redacted cleanup evidence.
 - Record exact revision, target class, commands/queries, observed result and cleanup; keep tenant/device identifiers and credentials outside Git.
 - Do not expand assignment, reboot, cleanup, issue creation or required-check scope without explicit authorization.
 
@@ -893,7 +895,7 @@ Deferred existing follow-up&colon; Repeat AMA installation on a clean Windows cl
 
 - From the solution root run ./scripts/Test-Repository.ps1
 - Run focused tests for changed behavior from tests/; fixtures do not prove live-service or endpoint behavior.
-- After separate authorization, retain redacted exact-target live evidence and cleanup results outside public Git. Do not execute live operations from this backlog alone.
+- Obtain separate, scoped authorization before live work. Retain redacted exact-target live evidence and cleanup results outside public Git. Do not execute live operations from this backlog alone.
 
 **Dependencies:**
 
@@ -906,10 +908,13 @@ Deferred existing follow-up&colon; Repeat AMA installation on a clean Windows cl
 **Sources:**
 
 - TODO.md
+- docs/ama-client-application.md
+- config/ama-client-release.json
+- https&colon;//learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-windows-client
 
 **Evidence:**
 
-- _none_
+- PR &num;41 &lpar;d5c4b0a5614ae7981e7d348ae9add780ce5031bc&rpar; documents that the pinned client MSI rejects ordinary Azure VMs, including those running Windows 11. Inspection of the MSI LaunchCondition corroborated that restriction. See config/ama-client-release.json at the cited revision for the exact artifact inspected.
 
 **Review and authorization note:**
 

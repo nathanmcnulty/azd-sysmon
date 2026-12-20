@@ -17,9 +17,22 @@ credentials, tokens, or deployment receipts in this file.
   installation, built-in Sysmon health, AMA extension provisioning with
   automatic upgrade, named DCR association, fresh `Event` and `Heartbeat`
   records, and the expected VM-preserving teardown boundary.
-- [ ] Repeat AMA installation on a clean Windows client or VM that did not have
-  AMA preinstalled. Record first install, reboot or pending behavior, repair or
-  detection behavior, product code, version, and endpoint heartbeat.
+- [ ] Validate a first install of the pinned AMA client MSI on a supported
+  disposable Windows client with no preinstalled AMA. Use the
+  [Microsoft client installer prerequisites](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-windows-client#prerequisites)
+  to qualify the target. Ordinary Azure IaaS VMs use the AMA extension
+  covered by SYS-002. See [the pinned release manifest](config/ama-client-release.json)
+  and [the client application guide](docs/ama-client-application.md).
+  Run `scripts/Build-AmaPackage.ps1` on native Windows to verify the pin
+  and valid Microsoft Authenticode signature before installation. Record
+  first install, reboot or pending behavior, repair or detection behavior,
+  product code, version, and the expected AMA service running on the same
+  target. A standalone install-only receipt needs no new DCR. Full SYS-003
+  completion also requires a fresh endpoint heartbeat from an existing
+  supported client collection path. Obtain
+  separate, scoped authorization before live work. Verify authorized teardown
+  of the disposable target and retain redacted cleanup evidence. Exclude
+  tenant-wide changes, including DCRs and monitored-object associations.
 - [ ] Exercise the real Defender Live Response publish/delete path. Use a
   temporary least-privilege application registration with `Library.Manage`,
   publish the marker-owned script, verify it in the library, delete it through
