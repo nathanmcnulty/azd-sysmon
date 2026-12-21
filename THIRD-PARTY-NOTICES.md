@@ -4,6 +4,8 @@
 
 The files in `config/vendor/` are verbatim, SHA-256-locked copies of the generated configuration assets identified in `config/sysmon-modular-release.json` from [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular). The notice below is the upstream `license.md` text at the [release commit](https://raw.githubusercontent.com/olafhartong/sysmon-modular/a45dedb13a43c0d8ea1fc6b580a0ac396fa74457/license.md) and the [MDE configuration commit](https://raw.githubusercontent.com/olafhartong/sysmon-modular/34b8db3e7e06ad45eb4c4b13da67b333eabe8343/license.md).
 
+The generated XML in `config/mde-augment/` uses the same license and is built from the reviewed release commit using the recipe in [its pin](config/mde-augment/profile.json).
+
 Licensed under the MIT License:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

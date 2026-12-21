@@ -36,12 +36,14 @@ The optional DCR collects `Microsoft-Windows-Sysmon/Operational` through the `Mi
 
 ## Deployment choices
 
+For hosts already onboarded to Microsoft Defender for Endpoint, start with the [pinned upstream MDE augment profile](docs/configuration.md#minimal-configuration-for-mde-hosts). The configuration-only command applies the reviewed XML to inbox Sysmon. Review the upstream file-delete rule before broad rollout.
+
 `AZD_SYSMON_CONFIG` defaults to `balanced`. Available packaged choices are:
 
 - `balanced` — Olaf Hartong’s standard generated configuration.
 - `filedelete` — balanced configuration with file-delete events enabled; review volume and privacy impact.
 - `excludes-only` — high-volume configuration; use only for a deliberate research or lab workload.
-- `mde-augmented` — Olaf’s MDE augmentation configuration, intended to add Sysmon visibility with as little overlap as possible with Defender for Endpoint. Use only where MDE is present and the resulting coverage has been validated.
+- `mde-augmented` — the legacy MDE XML embedded in the packaged channels. For current upstream MDE coverage, use the configuration-only path above.
 
 The configuration XMLs are pinned by source URL and SHA-256 in `config/sysmon-modular-release.json`. The three standard configurations come from the pinned generated release; the MDE-augmented configuration is pinned to its exact upstream generated commit. `scripts/Build-SysmonPackages.ps1` reads those exact sources from `config/vendor/`, verifies their SHA-256, compresses them, and embeds the resulting Base64 bundle into the Intune, Live Response, and Azure VM scripts. Builds work offline. The endpoint scripts enable Windows' built-in Sysmon optional feature and call the built-in `sysmon` command; they do not download or ship a Sysmon executable.
 

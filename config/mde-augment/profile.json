@@ -1,0 +1,19 @@
+{
+  "configuration": "mde-augment",
+  "fileName": "sysmonconfig-mde-augment.xml",
+  "sha256": "1628eca0588c1ae5963549b70b4f65b5ce1d61deb792f52516866dd1f72bca92",
+  "schemaVersion": "4.91",
+  "upstream": {
+    "repository": "https://github.com/olafhartong/sysmon-modular",
+    "commit": "a45dedb13a43c0d8ea1fc6b580a0ac396fa74457",
+    "recipe": "0_custom_configuration/generate-sysmonconfig-mde-augment.sh",
+    "recipeSha256": "f781a34bf3bb90f92f0a16499f8012878ac2ca3712d2be555ba1ad3210aa82c0",
+    "excludedModules": "0_custom_configuration/mde_covered_modules.txt",
+    "excludedModulesSha256": "b73d6fd3c102998281c2c72bfb838aae6f1cd2529d76d3ac03d474956a381d3d",
+    "template": "templates/sysmon_template.xml",
+    "templateSha256": "680ea2d292828ebc713072e3b08e90fec305a06f2138f3a4ae45a8a074c724ab",
+    "mergerUrl": "https://github.com/olafhartong/sysmon-modular/releases/download/configs-a45dedb13a43/sysmon-modular-linux-amd64",
+    "mergerSha256": "491ab45c16523ee4293dd2bd178b46800dfe8b292c5f177dfec75823eabb19bf",
+    "sysmonVersion": "15.21"
+  }
+}

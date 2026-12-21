@@ -25,6 +25,23 @@ The template uses AZD environment values so the safe default is an empty optiona
 | `AZD_SYSMON_PRESERVE_EXTERNAL_RESOURCES=true` | exact dangling-association acknowledgment above if a client AMA association may exist | During `azd down`, retains receipt-bound Intune, Defender, and client AMA objects for manual cleanup. The VM association to the AZD-owned DCR is still removed before the AZD resource group is deleted. |
 | `AZD_SYSMON_REMOVE_ADOPTED_EXTERNAL_RESOURCES=true` | none | Allows `azd down` to remove Intune or Defender objects that were explicitly adopted with `-AdoptExisting`. Without this setting, adopted objects are retained. |
 
+## Minimal configuration for MDE hosts
+
+Use the **MDE augment** profile as the starting point for endpoints already onboarded to Microsoft Defender for Endpoint. Leave the packaged `balanced` default for other endpoints, or choose `filedelete`, `excludes-only`, or a reviewed custom configuration for their requirements. Existing Intune, Live Response and Azure VM packages still contain their original XML, including the earlier `mde-augmented` option. Selecting it there does not select the current recipe.
+
+The [pinned upstream recipe](https://github.com/olafhartong/sysmon-modular/blob/a45dedb13a43c0d8ea1fc6b580a0ac396fa74457/0_custom_configuration/README.md#mde-augment-configuration) merges modules except those in the reviewed MDE exclusion list, and drops rules unsupported by its Sysmon 15.21 target. New modules are not automatically classified as covered by MDE. The separately pinned XML is schema 4.91. It retains an upstream `FileDelete` exclusion rule, so review the collection and archival impact on a pilot before rollout. Profile selection does not onboard or license MDE, and does not configure AMA or an event destination.
+
+On a supported Windows host, confirm there is no standalone Sysmon and enable the inbox Sysmon optional feature using the [Microsoft procedure](https://learn.microsoft.com/en-us/windows/security/operating-system-security/sysmon/how-to-enable-sysmon). Save the previously approved configuration XML before applying the new profile. Use 64-bit PowerShell 7.6 or newer as an administrator. The configuration-only command verifies the pins, uses the Microsoft-signed inbox binary, and selects install or update based on the existing service.
+
+```powershell
+pwsh -File .\scripts\Set-MdeAugmentConfiguration.ps1 -VerifyOnly
+pwsh -File .\scripts\Set-MdeAugmentConfiguration.ps1 -Confirm
+```
+
+Check the running Sysmon service, the applied configuration with the inbox tool's `-c` readback, and a fresh event in `Microsoft-Windows-Sysmon/Operational`. Review coverage and event volume. Restore a previous deployment by passing the saved, approved XML to the inbox tool with `-c`. On a disposable host that started without Sysmon, restore the original service and optional-feature state using the Microsoft procedure.
+
+To reproduce the committed XML, use a fresh upstream checkout at the commit in [profile.json](../config/mde-augment/profile.json). Verify the listed release merger SHA-256 and place it on PATH, then invoke upstream's documented `0_custom_configuration/generate-sysmonconfig-mde-augment.sh <output-path>`. That helper validates the output. Compare the result byte for byte, including the SHA-256 recorded in the same profile. Run from a checkout without competing local merger binaries.
+
 ## Selecting another Intune default
 
 The embedded Intune detection and remediation scripts must agree on the selected default. Rebuild them and review the generated diff before changing the environment value:
@@ -36,7 +53,7 @@ azd env set AZD_SYSMON_CONFIG filedelete
 
 Live Response and Azure VM scripts accept the configuration as a script argument even when the generated default remains `balanced`.
 
-The MDE-augmented option is pinned to Olaf’s immutable generated source commit in `config/sysmon-modular-release.json`. It is a collection choice, not an MDE licensing or onboarding change; the endpoint still needs Defender for Endpoint if the goal is complementary MDE telemetry.
+The packaged legacy MDE option remains pinned in `config/sysmon-modular-release.json`. The configuration-only path above uses its own recipe and XML pin.
 
 ## Replacing the packaged configurations
 
