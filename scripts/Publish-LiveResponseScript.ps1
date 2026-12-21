@@ -61,6 +61,13 @@ try {
     if ($libraryFiles.Count -eq 1 -and -not $AdoptExisting -and [string]$libraryFiles[0].description -notmatch '(?i)managed by azd-sysmon') {
         throw "A Live Response library file named '$fileName' exists but is not marked as owned by azd-sysmon. Pass -AdoptExisting only after review."
     }
+    $existingId = if ($libraryFiles.Count -eq 1) { [string]$libraryFiles[0].id }
+    $stateRoot = Join-Path (Split-Path -Parent $PSScriptRoot) (Join-Path '.azure' $EnvironmentName)
+    $statePath = Join-Path $stateRoot 'azd-sysmon-live-response-state.json'
+    $priorAdoption = Get-AzdPriorAdoption -Path $statePath -ObjectType 'defender-live-response-library-file' -ActiveStatuses @('published') -Target @{
+        fileId = $existingId; fileName = $fileName; tenantId = $ExpectedTenantId; account = $ExpectedAccount; environmentName = $EnvironmentName
+    }
+    $adoptedExisting = $priorAdoption -or ($libraryFiles.Count -eq 1 -and $AdoptExisting)
     $fileContent.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::new('text/plain')
     $multipart.Add($fileContent, 'file', $fileName)
     $multipart.Add([System.Net.Http.StringContent]::new($Description), 'Description')
@@ -86,8 +93,10 @@ try {
             $responseFileId = $null
         }
     }
-    $fileId = if ($responseFileId) { $responseFileId } elseif ($libraryFiles.Count -eq 1) { [string]$libraryFiles[0].id } else { $null }
-    $stateRoot = Join-Path (Split-Path -Parent $PSScriptRoot) (Join-Path '.azure' $EnvironmentName)
+    if ($priorAdoption -and $responseFileId -and -not [string]::Equals($responseFileId, $existingId, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'The library replied with a different file ID. Reconcile the publication before replacing the adoption receipt.'
+    }
+    $fileId = if ($responseFileId) { $responseFileId } else { $existingId }
     New-Item -ItemType Directory -Path $stateRoot -Force | Out-Null
     [ordered]@{
         template = 'azd-sysmon'
@@ -98,10 +107,10 @@ try {
         tenantId = $ExpectedTenantId
         account = $ExpectedAccount
         environmentName = $EnvironmentName
-        adoptedExisting = [bool]($libraryFiles.Count -eq 1 -and $AdoptExisting)
+        adoptedExisting = $adoptedExisting
         status = 'published'
         recordedUtc = [DateTime]::UtcNow.ToString('o')
-    } | Write-AzdJsonReceipt -Path (Join-Path $stateRoot 'azd-sysmon-live-response-state.json') -Depth 4
+    } | Write-AzdJsonReceipt -Path $statePath -Depth 4
     Write-Host "Published $fileName to the Defender Live Response library." -ForegroundColor Green
 } finally {
     $multipart.Dispose()

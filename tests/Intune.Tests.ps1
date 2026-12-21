@@ -54,6 +54,32 @@ Describe 'Intune publishing boundaries' {
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -notmatch '/assign$' }
     }
 
+    It 'retains the exact adopted receipt on rerun and rejects a mismatched group before writes' {
+        $statePath = Join-Path $root '.azure/default/azd-sysmon-intune-state.json'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $statePath) -Force | Out-Null
+        $receipt = @{
+            template='azd-sysmon'; objectType='intune-device-health-script'; environmentName='default'; status='assigned'
+            scriptId='existing-id'; groupId=$group; tenantId=$tenant; account='admin@example.com'; adoptedExisting=$true
+        }
+        $receipt | ConvertTo-Json | Set-Content -LiteralPath $statePath
+        Mock Invoke-MgGraphRequest {
+            if ($Uri -match '/assignments$') { return @{ value=@() } }
+            return @{ value=@(@{id='existing-id';displayName='AZD Sysmon Remediation';publisher='azd-sysmon';description='Managed by azd-sysmon; changing this object outside the template can be overwritten.'}) }
+        } -ParameterFilter { $Method -eq 'GET' }
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
+        $current = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+        $current.scriptId | Should -BeExactly 'existing-id'
+        $current.adoptedExisting | Should -BeTrue
+        Should -Invoke Invoke-MgGraphRequest -Exactly 0 -ParameterFilter { $Method -eq 'POST' -and $Uri -notmatch '/assign$' }
+        $receipt.groupId = '33333333-3333-4333-8333-333333333333'
+        $receipt | ConvertTo-Json | Set-Content -LiteralPath $statePath
+        $before = (Get-FileHash -LiteralPath $statePath).Hash
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*does not match the selected target*'
+        Should -Invoke Invoke-MgGraphRequest -Exactly 1 -ParameterFilter { $Method -eq 'PATCH' }
+        Should -Invoke Invoke-MgGraphRequest -Exactly 1 -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/assign$' }
+        (Get-FileHash -LiteralPath $statePath).Hash | Should -BeExactly $before
+    }
+
     It 'selects the matching configuration hash when publishing a non-default choice' {
         & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -Configuration filedelete
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter {

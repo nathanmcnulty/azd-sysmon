@@ -329,7 +329,12 @@ $app = if ($existing.Count -eq 1) { $existing[0] } else { $null }
 $appExisted = $null -ne $app
 if ($app -and -not $AdoptExisting -and [string]$app.description -ne $marker) { throw "An application named '$displayName' exists but is not marked as owned by azd-sysmon. Pass -AdoptExisting only after review." }
 if ($app -and [string]$app.'@odata.type' -ne '#microsoft.graph.windowsMobileMSI') { throw "An application named '$displayName' is not a windowsMobileMSI application." }
-$adoptedExisting = [bool]($appExisted -and $AdoptExisting)
+$appId = if ($appExisted) { [string]$app.id }
+$statePath = Join-Path $templateRoot ".azure/$EnvironmentName/azd-sysmon-ama-application-state.json"
+$priorAdoption = Get-AzdPriorAdoption -Path $statePath -ObjectType 'intune-windows-msi-application' -ActiveStatuses @('created','assigned') -Target @{
+    applicationId = $appId; groupId = $GroupId; tenantId = $TenantId; account = $ExpectedAccount; environmentName = $EnvironmentName
+}
+$adoptedExisting = $priorAdoption -or ($appExisted -and $AdoptExisting)
 $needsContent = -not $app -or
     [string]$app.productCode -ne [string]$release.productCode -or
     [string]$app.productVersion -ne [string]$release.release -or
@@ -358,7 +363,6 @@ $updateAppBody = [ordered]@{
     ignoreVersionDetection = $false
 }
 if ($app) {
-    $appId = [string]$app.id
     $assignments = @(Get-GraphCollection -Uri "$graphRoot/$appId/assignments?`$top=100" -ExpectedPath "/v1.0/deviceAppManagement/mobileApps/$appId/assignments")
     foreach ($assignment in $assignments) {
         if ($assignment.target.'@odata.type' -ne '#microsoft.graph.groupAssignmentTarget' -or [string]$assignment.target.groupId -ne $GroupId -or $assignment.target.deviceAndAppManagementAssignmentFilterId) {

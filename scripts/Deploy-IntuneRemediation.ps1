@@ -119,14 +119,17 @@ $scriptBody = @{
     deviceHealthScriptType = 'deviceHealthScript'
 }
 $scriptJson = $scriptBody | ConvertTo-Json -Depth 8
-$adoptedExisting = $false
+$scriptId = if ($existing.Count -eq 1) { [string]$existing[0].id }
+$statePath = Join-Path $templateRoot ".azure/$EnvironmentName/azd-sysmon-intune-state.json"
+$priorAdoption = Get-AzdPriorAdoption -Path $statePath -ObjectType 'intune-device-health-script' -ActiveStatuses @('created','assigned') -Target @{
+    scriptId = $scriptId; groupId = $GroupId; tenantId = $TenantId; account = $ExpectedAccount; environmentName = $EnvironmentName
+}
+$adoptedExisting = $priorAdoption -or ($existing.Count -eq 1 -and $AdoptExisting)
 
 if ($existing.Count -eq 1) {
     if (-not $AdoptExisting -and ($existing[0].publisher -ne 'azd-sysmon' -or $existing[0].description -ne $marker)) {
         throw 'An object named AZD Sysmon Remediation exists but is not marked as owned by azd-sysmon. Pass -AdoptExisting only after review.'
     }
-    $adoptedExisting = [bool]$AdoptExisting
-    $scriptId = [string]$existing[0].id
     $currentAssignments = @(Get-GraphCollection -Uri "$baseUri/$scriptId/assignments")
     foreach ($assignment in $currentAssignments) {
         if ($assignment.target.'@odata.type' -ne '#microsoft.graph.groupAssignmentTarget' -or $assignment.target.groupId -ne $GroupId -or

@@ -10,14 +10,11 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
 $state = Read-AzdJsonReceipt -Path $StatePath
-if ($state.template -ne 'azd-sysmon' -or $state.objectType -ne 'intune-device-health-script') {
-    throw "The Intune remediation receipt '$StatePath' does not belong to azd-sysmon."
-}
+Assert-AzdCleanupObjectReceipt -Receipt $state -ObjectType 'intune-device-health-script' -ActiveStatuses @('created', 'assigned')
 if ($state.status -eq 'removed') {
     Write-Host "Intune Remediation $($state.scriptId) is already recorded as removed." -ForegroundColor DarkGray
     return
 }
-if ([string]$state.status -notin @('created', 'assigned')) { throw "The Intune remediation receipt has unsupported status '$($state.status)'." }
 foreach ($property in 'scriptId', 'groupId', 'tenantId', 'environmentName') {
     if ([string]::IsNullOrWhiteSpace([string]$state.$property)) { throw "The Intune remediation receipt is missing '$property'." }
 }
@@ -40,17 +37,6 @@ Connect-AzdGraphSession -TenantId ([guid][string]$state.tenantId) -ExpectedAccou
 $baseUri = 'https://graph.microsoft.com/beta/deviceManagement/deviceHealthScripts'
 $scriptUri = "$baseUri/$($state.scriptId)"
 $marker = 'Managed by azd-sysmon; changing this object outside the template can be overwritten.'
-function Test-NotFound {
-    param([Parameter(Mandatory)][System.Management.Automation.ErrorRecord]$ErrorRecord)
-    $response = $ErrorRecord.Exception.PSObject.Properties['Response']
-    if ($response -and $response.Value -and [int]$response.Value.StatusCode -eq 404) { return $true }
-    $message = @(
-        [string]$ErrorRecord.Exception.Message
-        [string]$ErrorRecord.ErrorDetails
-        [string]$ErrorRecord.ToString()
-    ) -join "`n"
-    return $message -match '(?i)(\b404\b|Request_ResourceNotFound|ResourceNotFound)'
-}
 function Get-GraphCollection {
     param([Parameter(Mandatory)][string]$Uri)
     $seen = [Collections.Generic.HashSet[string]]::new()
@@ -71,7 +57,7 @@ function Write-RemovedState {
 
 $target = $null
 try { $target = Invoke-MgGraphRequest -Method GET -Uri $scriptUri } catch {
-    if (Test-NotFound $_) {
+    if (Test-AzdReceiptHttpNotFound $_) {
         Write-RemovedState
         Write-Host "Intune Remediation $($state.scriptId) was already absent." -ForegroundColor DarkGray
         return

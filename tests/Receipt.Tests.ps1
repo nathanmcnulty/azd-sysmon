@@ -61,6 +61,11 @@ Describe 'Recoverable JSON receipt writes' {
     It 'rejects <label> primary JSON without automatically loading a previous receipt' -ForEach @(
         @{ label = 'truncated'; content = '{"template":"azd-sysmon"' }
         @{ label = 'corrupt'; content = 'not-json' }
+        @{ label = 'array'; content = '[{"template":"azd-sysmon","status":"created"}]' }
+        @{ label = 'null'; content = 'null' }
+        @{ label = 'duplicate'; content = '{"status":"created","status":"removed"}' }
+        @{ label = 'case-variant duplicate'; content = '{"status":"created","Status":"removed"}' }
+        @{ label = 'escaped duplicate'; content = '{"status":"created","st\u0061tus":"removed"}' }
     ) {
         New-Item -ItemType Directory -Path $receiptRoot -Force | Out-Null
         [IO.File]::WriteAllText($receiptPath, $content)

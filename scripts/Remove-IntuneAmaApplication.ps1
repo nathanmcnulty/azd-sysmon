@@ -10,14 +10,11 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
 $state = Read-AzdJsonReceipt -Path $StatePath
-if ($state.template -ne 'azd-sysmon' -or $state.objectType -ne 'intune-windows-msi-application') {
-    throw "The Intune AMA receipt '$StatePath' does not belong to azd-sysmon."
-}
+Assert-AzdCleanupObjectReceipt -Receipt $state -ObjectType 'intune-windows-msi-application' -ActiveStatuses @('created', 'assigned')
 if ($state.status -eq 'removed') {
     Write-Host "Intune AMA application $($state.applicationId) is already recorded as removed." -ForegroundColor DarkGray
     return
 }
-if ([string]$state.status -notin @('created', 'assigned')) { throw "The Intune AMA receipt has unsupported status '$($state.status)'." }
 foreach ($property in 'applicationId', 'groupId', 'tenantId', 'environmentName') {
     if ([string]::IsNullOrWhiteSpace([string]$state.$property)) { throw "The Intune AMA receipt is missing '$property'." }
 }
@@ -40,17 +37,6 @@ Connect-AzdGraphSession -TenantId ([guid][string]$state.tenantId) -ExpectedAccou
 $baseUri = 'https://graph.microsoft.com/v1.0/deviceAppManagement/mobileApps'
 $appUri = "$baseUri/$($state.applicationId)"
 $marker = 'Managed by azd-sysmon. The package is an SHA-256-pinned Microsoft Azure Monitor Agent Windows client MSI.'
-function Test-NotFound {
-    param([Parameter(Mandatory)][System.Management.Automation.ErrorRecord]$ErrorRecord)
-    $response = $ErrorRecord.Exception.PSObject.Properties['Response']
-    if ($response -and $response.Value -and [int]$response.Value.StatusCode -eq 404) { return $true }
-    $message = @(
-        [string]$ErrorRecord.Exception.Message
-        [string]$ErrorRecord.ErrorDetails
-        [string]$ErrorRecord.ToString()
-    ) -join "`n"
-    return $message -match '(?i)(\b404\b|Request_ResourceNotFound|ResourceNotFound)'
-}
 function Get-GraphCollection {
     param([Parameter(Mandatory)][string]$Uri)
     $seen = [Collections.Generic.HashSet[string]]::new()
@@ -72,7 +58,7 @@ function Write-RemovedState {
 
 $target = $null
 try { $target = Invoke-MgGraphRequest -Method GET -Uri $appUri } catch {
-    if (Test-NotFound $_) {
+    if (Test-AzdReceiptHttpNotFound $_) {
         Write-RemovedState
         Write-Host "Intune AMA application $($state.applicationId) was already absent." -ForegroundColor DarkGray
         return

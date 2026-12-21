@@ -32,7 +32,8 @@ function Read-Receipt {
     param([Parameter(Mandatory)][string]$Path)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
     $receipt = Read-AzdJsonReceipt -Path $Path
-    if ($receipt.template -ne 'azd-sysmon' -or $receipt.environmentName -ne $environmentName) {
+    if (-not [object]::Equals($receipt.template, 'azd-sysmon') -or
+        -not [object]::Equals($receipt.environmentName, $environmentName)) {
         throw "The state receipt at '$Path' does not belong to the selected AZD environment."
     }
     return $receipt
@@ -90,28 +91,27 @@ Write-Host '  The tenant monitored object is retained; its named association sti
 if ($preserveExternal) {
     Write-Warning 'AZD_SYSMON_PRESERVE_EXTERNAL_RESOURCES is enabled. Receipt-bound Intune, Defender, and client AMA objects will be retained. The VM association to the AZD-owned DCR is still removed to avoid leaving a dangling reference after the resource group is deleted.'
 } else {
-    $intuneReceiptPath = Get-StatePath 'azd-sysmon-intune-state.json'
-    if (Test-Path -LiteralPath $intuneReceiptPath -PathType Leaf) {
-        Invoke-CleanupHelper -ScriptName 'Remove-IntuneRemediation.ps1' -ReceiptPath $intuneReceiptPath -RemoveAdopted:$removeAdopted
-        if ((Read-Receipt -Path $intuneReceiptPath).status -eq 'removed') { $state.intuneRemediation = $false }
-    } elseif ($state.intuneRemediation) {
-        throw 'The deployment receipt says an Intune Remediation was attempted, but its object receipt is missing; refusing to delete the AZD resource group.'
+    $externalReceipts = @(
+        @{ Name = 'Intune Remediation'; Flag = 'intuneRemediation'; Receipt = 'azd-sysmon-intune-state.json'; Type = 'intune-device-health-script'; Active = @('created', 'assigned'); Helper = 'Remove-IntuneRemediation.ps1' }
+        @{ Name = 'Intune AMA application'; Flag = 'intuneAmaApplication'; Receipt = 'azd-sysmon-ama-application-state.json'; Type = 'intune-windows-msi-application'; Active = @('created', 'assigned'); Helper = 'Remove-IntuneAmaApplication.ps1' }
+        @{ Name = 'Live Response file'; Flag = 'liveResponseLibrary'; Receipt = 'azd-sysmon-live-response-state.json'; Type = 'defender-live-response-library-file'; Active = @('published'); Helper = 'Remove-LiveResponseScript.ps1' }
+    )
+    $cleanupReceipts = foreach ($external in $externalReceipts) {
+        $path = Get-StatePath $external.Receipt
+        $objectReceipt = Read-Receipt -Path $path
+        if ($null -ne $objectReceipt) {
+            Assert-AzdCleanupObjectReceipt -Receipt $objectReceipt -ObjectType $external.Type -ActiveStatuses $external.Active
+            $external.Path = $path
+            $external
+        } elseif ($state.($external.Flag)) {
+            throw "The deployment receipt says '$($external.Name)' was attempted or published, but its object receipt is missing; refusing to delete the AZD resource group."
+        }
     }
-
-    $amaReceiptPath = Get-StatePath 'azd-sysmon-ama-application-state.json'
-    if (Test-Path -LiteralPath $amaReceiptPath -PathType Leaf) {
-        Invoke-CleanupHelper -ScriptName 'Remove-IntuneAmaApplication.ps1' -ReceiptPath $amaReceiptPath -RemoveAdopted:$removeAdopted
-        if ((Read-Receipt -Path $amaReceiptPath).status -eq 'removed') { $state.intuneAmaApplication = $false }
-    } elseif ($state.intuneAmaApplication) {
-        throw 'The deployment receipt says an Intune AMA application was attempted, but its object receipt is missing; refusing to delete the AZD resource group.'
-    }
-
-    $liveReceiptPath = Get-StatePath 'azd-sysmon-live-response-state.json'
-    if (Test-Path -LiteralPath $liveReceiptPath -PathType Leaf) {
-        Invoke-CleanupHelper -ScriptName 'Remove-LiveResponseScript.ps1' -ReceiptPath $liveReceiptPath -RemoveAdopted:$removeAdopted
-        if ((Read-Receipt -Path $liveReceiptPath).status -eq 'removed') { $state.liveResponseLibrary = $false }
-    } elseif ($state.liveResponseLibrary) {
-        throw 'The deployment receipt says a Live Response file was published, but its object receipt is missing; refusing to delete the AZD resource group.'
+    foreach ($receipt in $cleanupReceipts) {
+        Invoke-CleanupHelper -ScriptName $receipt.Helper -ReceiptPath $receipt.Path -RemoveAdopted:$removeAdopted
+        $objectReceipt = Read-Receipt -Path $receipt.Path
+        Assert-AzdCleanupObjectReceipt -Receipt $objectReceipt -ObjectType $receipt.Type -ActiveStatuses $receipt.Active
+        if ([object]::Equals($objectReceipt.status, 'removed')) { $state.($receipt.Flag) = $false }
     }
 
 }

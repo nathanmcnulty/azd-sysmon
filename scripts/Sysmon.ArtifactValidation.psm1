@@ -1,5 +1,6 @@
 #requires -Version 7.6
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
 
 function Assert-SysmonLocalPath {
     param([string]$Path)
@@ -22,7 +23,6 @@ function Read-SysmonArtifact {
     Assert-SysmonLocalPath $path
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
     $stream = $null
-    $document = $null
     try {
         $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
         if ($stream.Length -gt 65536) { throw 'Rejected' }
@@ -35,24 +35,7 @@ function Read-SysmonArtifact {
         }
         if ($used -gt 65536) { throw 'Rejected' }
         $text = [Text.UTF8Encoding]::new($false, $true).GetString($buffer, 0, $used)
-        # Reject ambiguous duplicate properties before converting to a hashtable.
-        $options = [Text.Json.JsonDocumentOptions]::new()
-        $options.MaxDepth = 16
-        $document = [Text.Json.JsonDocument]::Parse($text, $options)
-        function Assert-UniqueProperty($Node) {
-            if ($Node.ValueKind -eq [Text.Json.JsonValueKind]::Object) {
-                $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-                foreach ($property in $Node.EnumerateObject()) {
-                    if (-not $names.Add($property.Name)) { throw 'Rejected' }
-                    Assert-UniqueProperty $property.Value
-                }
-            } elseif ($Node.ValueKind -eq [Text.Json.JsonValueKind]::Array) {
-                foreach ($child in $Node.EnumerateArray()) { Assert-UniqueProperty $child }
-            }
-        }
-        Assert-UniqueProperty $document.RootElement
-        $value = ConvertFrom-Json -InputObject $text -AsHashtable -Depth 16 -DateKind String -ErrorAction Stop
-        if ($value -isnot [Collections.IDictionary]) { throw 'Rejected' }
+        $value = ConvertFrom-AzdJsonReceipt -Json $text -Depth 16 -AsHashtable
         return @{
             value = $value
             hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([byte[]]$buffer[0..($used - 1)])).ToLowerInvariant()
@@ -60,7 +43,6 @@ function Read-SysmonArtifact {
     } catch {
         throw [InvalidOperationException]::new('LocalArtifactRejected')
     } finally {
-        if ($document) { $document.Dispose() }
         if ($stream) { $stream.Dispose() }
         $text = $null
         $buffer = $null
@@ -75,22 +57,38 @@ function Assert-SysmonReceipt {
         throw 'ReceiptHashUnbound'
     }
     $value = $Artifact.value
-    if ($value.template -cne 'azd-sysmon' -or $value.environmentName -cne $Target.environmentName) {
+    if (-not [object]::Equals($value.template, 'azd-sysmon') -or
+        -not [object]::Equals($value.environmentName, $Target.environmentName)) {
         throw 'ReceiptTargetMismatch'
     }
     if ($ObjectType) {
-        if ($value.objectType -cne $ObjectType -or $value.tenantId -cne $Target.tenantId -or
-            $value.account -cne $Account -or $value.status -cnotin $Statuses -or
+        if (-not [object]::Equals($value.objectType, $ObjectType) -or
+            -not [object]::Equals($value.tenantId, $Target.tenantId) -or
+            -not [object]::Equals($value.account, $Account) -or
+            $value.status -isnot [string] -or [Array]::IndexOf($Statuses, $value.status) -lt 0 -or
             $value.adoptedExisting -isnot [bool]) { throw 'ReceiptTargetMismatch' }
-    } elseif ($value.azureSubscriptionId -cne $Target.subscriptionId -or $value.azureTenantId -cne $Target.tenantId) {
+    } elseif (-not [object]::Equals($value.azureSubscriptionId, $Target.subscriptionId) -or
+        -not [object]::Equals($value.azureTenantId, $Target.tenantId)) {
         throw 'ReceiptTargetMismatch'
     }
     $recorded = [DateTimeOffset]::MinValue
-    if (-not [DateTimeOffset]::TryParse([string]$value.recordedUtc, [Globalization.CultureInfo]::InvariantCulture,
+    if ($value.recordedUtc -isnot [string] -or
+        $value.recordedUtc -cnotmatch '\A[0-9]{4}(?:-[0-9]{2}){2}T[0-9]{2}(?::[0-9]{2}){2}(?:\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})\z' -or
+        -not [DateTimeOffset]::TryParse($value.recordedUtc, [Globalization.CultureInfo]::InvariantCulture,
             [Globalization.DateTimeStyles]::None, [ref]$recorded) -or
         $recorded -lt [DateTimeOffset]::UtcNow.AddHours(-$MaximumAgeHours) -or
         $recorded -gt [DateTimeOffset]::UtcNow.AddMinutes(5)) { throw 'ReceiptTimeUnusable' }
     return $value
+}
+
+function Test-SysmonArtifactArmId {
+    param($Id, [string]$SubscriptionId, [string]$ResourceType)
+
+    $scope = [regex]::Escape($SubscriptionId)
+    $type = [regex]::Escape($ResourceType)
+    return $Id -is [string] -and
+        $Id -match "\A/subscriptions/$scope/resourceGroups/[A-Za-z0-9._()-]{1,90}/providers/$type/[A-Za-z0-9._()-]+\z" -and
+        $Id -notmatch '(?:\A|/)\.{1,2}(?:/|\z)'
 }
 
 function New-SysmonArtifactReport {
@@ -160,7 +158,8 @@ function New-SysmonArtifactReport {
                                 if ($state[$spec.flag]) {
                                     $object = Assert-SysmonReceipt (Read-SysmonArtifact $ArtifactRoot $spec.file) $target $spec.file $spec.type $target.graphAccount @('created','assigned') $MaximumReceiptAgeHours
                                     foreach ($field in @($spec.id, 'groupId')) {
-                                        if ($object[$field] -isnot [string] -or $object[$field] -cnotmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![\s\S])') { throw 'ReceiptShapeRejected' }
+                                        if ($object[$field] -isnot [string] -or $object[$field] -cnotmatch '\A[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z' -or
+                                            $object[$field] -ceq [guid]::Empty.ToString('D')) { throw 'ReceiptShapeRejected' }
                                     }
                                 }
                             }
@@ -170,13 +169,19 @@ function New-SysmonArtifactReport {
                             if ($state.vmSysmonAttempted -isnot [bool] -or -not $state.vmSysmonAttempted -or
                                 $state.vmAmaInstalled -isnot [bool] -or $state.vmDcrAssociated -isnot [bool] -or
                                 $state.vmResourceIds -isnot [array] -or $state.vmResourceIds.Count -eq 0) { throw 'ReceiptShapeRejected' }
+                            $seenVms = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                             foreach ($id in $state.vmResourceIds) {
-                                if ($id -isnot [string] -or $id -match '[\u0000-\u0020]' -or $id -notmatch ('^/subscriptions/'+[regex]::Escape($target.subscriptionId)+'/resourceGroups/[^/]+/providers/Microsoft\.Compute/virtualMachines/[^/]+(?![\s\S])')) { throw 'ReceiptTargetMismatch' }
+                                if (-not (Test-SysmonArtifactArmId $id $target.subscriptionId 'Microsoft.Compute/virtualMachines')) {
+                                    throw 'ReceiptTargetMismatch'
+                                }
+                                if (-not $seenVms.Add($id)) { throw 'ReceiptShapeRejected' }
                             }
                             $facts = @{ vmAttemptCount=$state.vmResourceIds.Count; amaInstallRecorded=$state.vmAmaInstalled; dcrAssociationRecorded=$state.vmDcrAssociated }
                         }
                         sentinel {
-                            if ($state.dcrId -isnot [string] -or $state.dcrId -match '[\u0000-\u0020]' -or $state.dcrId -notmatch ('^/subscriptions/'+[regex]::Escape($target.subscriptionId)+'/resourceGroups/[^/]+/providers/Microsoft\.Insights/dataCollectionRules/[^/]+(?![\s\S])')) { throw 'ReceiptTargetMismatch' }
+                            if (-not (Test-SysmonArtifactArmId $state.dcrId $target.subscriptionId 'Microsoft.Insights/dataCollectionRules')) {
+                                throw 'ReceiptTargetMismatch'
+                            }
                             $facts = @{ dcrRecorded=$true }
                         }
                         liveResponse {

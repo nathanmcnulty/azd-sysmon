@@ -1,5 +1,82 @@
 #requires -Version 7.6
 
+function ConvertFrom-AzdJsonReceipt {
+    param(
+        [string]$Json,
+        [int]$Depth = 100,
+        [switch]$AsHashtable
+    )
+
+    function Assert-UniqueReceiptProperties($Element) {
+        if ($Element.ValueKind -eq [Text.Json.JsonValueKind]::Object) {
+            $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($property in $Element.EnumerateObject()) {
+                if (-not $names.Add($property.Name)) { throw 'Receipt JSON contains duplicate members.' }
+                Assert-UniqueReceiptProperties $property.Value
+            }
+        } elseif ($Element.ValueKind -eq [Text.Json.JsonValueKind]::Array) {
+            foreach ($item in $Element.EnumerateArray()) { Assert-UniqueReceiptProperties $item }
+        }
+    }
+
+    $options = [Text.Json.JsonDocumentOptions]::new()
+    $options.MaxDepth = $Depth
+    $document = [Text.Json.JsonDocument]::Parse($Json, $options)
+    try {
+        if ($document.RootElement.ValueKind -ne [Text.Json.JsonValueKind]::Object) {
+            throw 'Receipt JSON must contain one object.'
+        }
+        Assert-UniqueReceiptProperties $document.RootElement
+        if ($AsHashtable) {
+            return ConvertFrom-Json -InputObject $Json -AsHashtable -Depth $Depth -DateKind String -ErrorAction Stop
+        }
+        return ConvertFrom-Json -InputObject $Json -Depth $Depth -ErrorAction Stop
+    } finally { $document.Dispose() }
+}
+
+function Assert-AzdCleanupObjectReceipt {
+    param($Receipt, [string]$ObjectType, [string[]]$ActiveStatuses)
+
+    if (-not [object]::Equals($Receipt.template, 'azd-sysmon') -or
+        -not [object]::Equals($Receipt.objectType, $ObjectType)) {
+        throw 'The object receipt does not belong to the expected azd-sysmon object type.'
+    }
+    if ([object]::Equals($Receipt.status, 'removed')) { return }
+    if ($Receipt.status -isnot [string] -or [Array]::IndexOf($ActiveStatuses, $Receipt.status) -lt 0 -or
+        $Receipt.adoptedExisting -isnot [bool]) {
+        throw 'The object receipt has an unsupported status or lacks a boolean adoption decision.'
+    }
+}
+
+function Get-AzdPriorAdoption {
+    param([string]$Path, [string]$ObjectType, [string[]]$ActiveStatuses, [hashtable]$Target)
+
+    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    $receipt = Read-AzdJsonReceipt -Path $Path
+    Assert-AzdCleanupObjectReceipt -Receipt $receipt -ObjectType $ObjectType -ActiveStatuses $ActiveStatuses
+    if ([object]::Equals($receipt.status, 'removed')) { return $false }
+
+    foreach ($field in $Target.Keys) {
+        $value = $receipt.PSObject.Properties[$field]?.Value
+        $expected = $Target[$field]
+        $comparison = if ($field -eq 'environmentName') { [StringComparison]::Ordinal } else { [StringComparison]::OrdinalIgnoreCase }
+        if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($expected) -or
+            -not [string]::Equals($value, $expected, $comparison)) {
+            throw 'The active receipt does not match the selected target. Reconcile the prior receipt before publishing.'
+        }
+    }
+    return $receipt.adoptedExisting
+}
+
+function Test-AzdReceiptHttpNotFound {
+    param([Parameter(Mandatory)][Management.Automation.ErrorRecord]$ErrorRecord)
+    $exception = $ErrorRecord.Exception
+    $response = $exception.PSObject.Properties['Response']?.Value
+    $status = if ($null -ne $response) { $response.PSObject.Properties['StatusCode']?.Value }
+        elseif ($exception -is [Net.Http.HttpRequestException]) { $exception.StatusCode }
+    return ($status -is [int] -or $status -is [Net.HttpStatusCode]) -and $status -eq 404
+}
+
 function Read-AzdJsonReceipt {
     [CmdletBinding()]
     param(
@@ -9,7 +86,7 @@ function Read-AzdJsonReceipt {
     $fullPath = [IO.Path]::GetFullPath($Path)
     try {
         $json = [IO.File]::ReadAllText($fullPath)
-        return ConvertFrom-Json -InputObject $json -ErrorAction Stop
+        return ConvertFrom-AzdJsonReceipt -Json $json
     } catch {
         $previousPath = "$fullPath.previous"
         $recoveryHint = if ([IO.File]::Exists($previousPath)) {
@@ -17,7 +94,7 @@ function Read-AzdJsonReceipt {
         } else {
             ''
         }
-        throw "The receipt at '$fullPath' contains invalid or truncated JSON and was not used.$recoveryHint $($_.Exception.Message)"
+        throw "The receipt at '$fullPath' contains invalid or truncated JSON and was not used.$recoveryHint"
     }
 }
 

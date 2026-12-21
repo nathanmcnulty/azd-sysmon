@@ -9,14 +9,11 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
 $state = Read-AzdJsonReceipt -Path $StatePath
-if ($state.template -ne 'azd-sysmon' -or $state.objectType -ne 'defender-live-response-library-file') {
-    throw "The Defender Live Response receipt '$StatePath' does not belong to azd-sysmon."
-}
+Assert-AzdCleanupObjectReceipt -Receipt $state -ObjectType 'defender-live-response-library-file' -ActiveStatuses @('published')
 if ($state.status -eq 'removed') {
     Write-Host "Defender Live Response file $($state.fileName) is already recorded as removed." -ForegroundColor DarkGray
     return
 }
-if ([string]$state.status -ne 'published') { throw "The Defender Live Response receipt has unsupported status '$($state.status)'." }
 foreach ($property in 'fileName', 'tenantId', 'environmentName') {
     if ([string]::IsNullOrWhiteSpace([string]$state.$property)) { throw "The Defender Live Response receipt is missing '$property'." }
 }

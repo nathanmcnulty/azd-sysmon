@@ -40,8 +40,10 @@ not authenticate a publisher or prove the object still exists.
 For example, obtain a receipt hash with `(Get-FileHash -LiteralPath
 C:\private\sysmon-artifacts\azd-sysmon-state.json).Hash.ToLowerInvariant()`.
 The empty hash map above cannot qualify a receipt. Unknown properties,
-duplicate JSON keys, more than 64 KiB of JSON and JSON nesting beyond 16 levels
-are rejected. Package files come only from the checked-in generated manifest
+duplicate JSON keys (including case variants), more than 64 KiB of JSON and
+JSON nesting beyond 16 levels are rejected. Receipt identity and status fields
+must be exact scalar strings. Receipt timestamps require a timezone offset
+or a UTC suffix. Package files come only from the checked-in generated manifest
 and are bounded to 2 MiB each. The inspector does not execute generated scripts.
 
 | Path | Local result | Remaining live evidence |
@@ -72,3 +74,11 @@ The common report is vendored at an immutable revision. See
 `azd-permissions.json` records partial coverage and known gaps; metadata grants
 no scopes or roles. Native service and endpoint qualification remain separately
 authorized work.
+
+For reruns, keep the primary receipt and any previous or candidate files.
+An active publication receipt must match the current object, target and account
+before the publisher changes it. A rerun preserves a recorded adoption
+decision. Reconcile mismatched or uncertain outcomes explicitly before trying
+again. During cleanup, a typed HTTP 404 on the selected Intune object is the
+absence signal. Access-denied responses and errors with ambiguous text leave
+the active receipt intact.
