@@ -325,6 +325,34 @@ Describe 'MDE library publishing boundaries' {
         }
     }
 
+    It 'retains adoption for the exact existing library file on rerun' {
+        $statePath = Join-Path $root '.azure/default/azd-sysmon-live-response-state.json'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $statePath) -Force | Out-Null
+        @{
+            template='azd-sysmon'; objectType='defender-live-response-library-file'; environmentName='default'; status='published'
+            fileId='fixture-file'; fileName='Install-Sysmon.ps1'; tenantId='22222222-2222-4222-8222-222222222222'
+            account='admin@example.com'; adoptedExisting=$true
+        } | ConvertTo-Json | Set-Content -LiteralPath $statePath
+        Mock az {
+            $global:LASTEXITCODE = 0
+            if ($Arguments -contains 'show') { return '{"tenantId":"22222222-2222-4222-8222-222222222222","user":"admin@example.com"}' }
+            return 'token'
+        }
+        $handler = [AzdSysmonTest.FixedResponseHandler]::new()
+        $handler.Body = '{"value":[{"id":"fixture-file","fileName":"Install-Sysmon.ps1","description":"Managed by azd-sysmon"}]}'
+        $client = [System.Net.Http.HttpClient]::new($handler)
+        try {
+            & $entry -ScriptPath $scriptPath -ExpectedTenantId '22222222-2222-4222-8222-222222222222' -ExpectedAccount 'admin@example.com' -HttpClient $client
+            $handler.Calls | Should -Be 2
+            $current = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+            $current.fileId | Should -BeExactly 'fixture-file'
+            $current.adoptedExisting | Should -BeTrue
+        } finally {
+            $client.Dispose()
+            $handler.Dispose()
+        }
+    }
+
     It 'refuses to overwrite a library filename that is not marked as template-owned' {
         Mock az {
             $global:LASTEXITCODE = 0

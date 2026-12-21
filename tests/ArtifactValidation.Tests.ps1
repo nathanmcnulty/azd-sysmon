@@ -153,6 +153,47 @@ Describe 'Actual artifact CLI and canonical report integration' {
         ($target.artifactHashes['azd-sysmon-state.json'])|Should -BeExactly (Get-FileHash $path).Hash.ToLowerInvariant()
         (Read-Report).checks|Where-Object id -ceq 'intune.artifact'|Select-Object -ExpandProperty status|Should -BeExactly 'warning'
     }
+    It 'rejects <label> in a hash-bound receipt and keeps the other paths isolated' -ForEach @(
+        @{ label='array template'; file='azd-sysmon-intune-state.json'; property='template'; replacement=@('azd-sysmon'); check='intune'; reason='ReceiptTargetMismatch'; timeShape=$null; duplicate=$null; vmShape=$null }
+        @{ label='empty tenant array'; file='azd-sysmon-intune-state.json'; property='tenantId'; replacement=@(); check='intune'; reason='ReceiptTargetMismatch'; timeShape=$null; duplicate=$null; vmShape=$null }
+        @{ label='array status'; file='azd-sysmon-intune-state.json'; property='status'; replacement=@('assigned'); check='intune'; reason='ReceiptTargetMismatch'; timeShape=$null; duplicate=$null; vmShape=$null }
+        @{ label='non-ordinal account'; file='azd-sysmon-intune-state.json'; property='account'; replacement="oper$([char]0xAD)ator@example.invalid"; check='intune'; reason='ReceiptTargetMismatch'; timeShape=$null; duplicate=$null; vmShape=$null }
+        @{ label='array recording time'; file='azd-sysmon-intune-state.json'; property='recordedUtc'; check='intune'; reason='ReceiptTimeUnusable'; timeShape='array'; replacement=$null; duplicate=$null; vmShape=$null }
+        @{ label='recording time without a zone'; file='azd-sysmon-intune-state.json'; property='recordedUtc'; check='intune'; reason='ReceiptTimeUnusable'; timeShape='local'; replacement=$null; duplicate=$null; vmShape=$null }
+        @{ label='zero object identifier'; file='azd-sysmon-intune-state.json'; property='scriptId'; replacement='00000000-0000-0000-0000-000000000000'; check='intune'; reason='ReceiptShapeRejected'; timeShape=$null; duplicate=$null; vmShape=$null }
+        @{ label='case-variant duplicate member'; file='azd-sysmon-intune-state.json'; duplicate='Template'; check='intune'; reason='LocalArtifactRejected'; property=$null; replacement=$null; timeShape=$null; vmShape=$null }
+        @{ label='escaped duplicate member'; file='azd-sysmon-intune-state.json'; duplicate='te\u006Dplate'; check='intune'; reason='LocalArtifactRejected'; property=$null; replacement=$null; timeShape=$null; vmShape=$null }
+        @{ label='duplicate VM resource with alternate case'; file='azd-sysmon-state.json'; check='azurevm'; reason='ReceiptShapeRejected'; vmShape='duplicate'; property=$null; replacement=$null; timeShape=$null; duplicate=$null }
+        @{ label='VM resource dot segment'; file='azd-sysmon-state.json'; check='azurevm'; reason='ReceiptTargetMismatch'; vmShape='dot'; property=$null; replacement=$null; timeShape=$null; duplicate=$null }
+    ) {
+        $path = Join-Path $artifactRoot $file
+        $receipt = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -DateKind String
+        if ($property) {
+            $receipt[$property] = switch ($timeShape) {
+                'array' { ,@($receipt.recordedUtc) }
+                'local' { [DateTimeOffset]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss") }
+                default { ,$replacement }
+            }
+        } elseif ($vmShape -eq 'duplicate') {
+            $receipt.vmResourceIds += $receipt.vmResourceIds[0].ToUpperInvariant()
+        } elseif ($vmShape -eq 'dot') {
+            $receipt.vmResourceIds[0] = $receipt.vmResourceIds[0] -replace '/fixture$', '/..'
+        }
+        $json = ConvertTo-Json -InputObject $receipt -Depth 16
+        if ($duplicate) { $json = $json.Insert(1, ('"{0}":"synthetic-private-marker",' -f $duplicate)) }
+        Set-Content -LiteralPath $path -Value $json -Encoding utf8NoBOM
+        Write-FixtureTarget
+        $before = (Get-FileHash -LiteralPath $path).Hash
+        $report = Read-Report
+        $outcome = $report.checks | Where-Object id -CEQ "$check.artifact"
+        $outcome.status | Should -BeExactly 'warning'
+        $outcome.summary | Should -BeExactly $reason
+        ($report.checks | Where-Object id -CEQ 'liveresponse.artifact').status | Should -BeExactly 'info'
+        $report.environment.metadata.notCleanupAuthority | Should -BeTrue
+        ($report | ConvertTo-Json -Depth 30) | Should -Not -Match 'synthetic-private-marker|operator@example'
+        (Get-FileHash -LiteralPath $path).Hash | Should -BeExactly $before
+    }
+
     It 'keeps foreign resource and incomplete object evidence on its own path' -ForEach @('vmSubscription','vmFinalLF','dcrSubscription','dcrFinalLF','amaMissing','unboundObject','objectFinalLF') {
         $case=$PSItem
         switch($case){

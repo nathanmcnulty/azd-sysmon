@@ -115,7 +115,13 @@ Describe 'Azure Monitor Agent Intune publisher' {
         Should -Invoke Invoke-MgGraphRequest -Times 2 -Exactly -ParameterFilter { $Method -eq 'GET' -and $Uri -match '/created-app$' }
     }
 
-    It 'finds an owned app on a later page and does not upload unchanged content' {
+    It 'finds a previously adopted app on a later page and does not upload unchanged content' {
+        $statePath = Join-Path $root '.azure/default/azd-sysmon-ama-application-state.json'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $statePath) -Force | Out-Null
+        @{
+            template='azd-sysmon'; objectType='intune-windows-msi-application'; environmentName='default'; status='assigned'
+            applicationId='owned-app'; groupId=$group; tenantId=$tenant; account='admin@example.com'; adoptedExisting=$true
+        } | ConvertTo-Json | Set-Content -LiteralPath $statePath
         Mock Invoke-MgGraphRequest {
             if ($Method -eq 'GET' -and $Uri -match 'skiptoken=next') { return @{ value = @(@{ id = 'owned-app'; '@odata.type' = '#microsoft.graph.windowsMobileMSI'; displayName = 'Azure Monitor Agent (azd-sysmon)'; description = $script:marker; productCode = '{C4F6939C-A3A2-4556-AEB6-889F720A8AB8}'; productVersion = '1.44.0.0'; committedContentVersion = '1' }) } }
             if ($Method -eq 'GET' -and $Uri -match '/assignments') { return @{ value = @() } }
@@ -125,6 +131,9 @@ Describe 'Azure Monitor Agent Intune publisher' {
         & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'PATCH' -and $Uri -match '/owned-app$' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/contentVersions$' }
+        $current = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+        $current.applicationId | Should -BeExactly 'owned-app'
+        $current.adoptedExisting | Should -BeTrue
     }
 
     It 'refuses an app that has an assignment outside the requested group before changing it' {

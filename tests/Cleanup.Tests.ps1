@@ -176,6 +176,35 @@ Add-Content -LiteralPath (Join-Path (Split-Path -Parent $StatePath) 'cleanup.log
         }
     }
 
+    It 'blocks all helper calls if a later child receipt has <label>' -ForEach @(
+        @{ label='ambiguous JSON'; tail='"status":"assigned","Status":"removed"'; expected='*invalid or truncated JSON*' }
+        @{ label='a non-scalar terminal status'; tail='"status":["removed"]'; expected='*unsupported status*' }
+        @{ label='a missing adoption decision'; tail='"status":"assigned"'; expected='*boolean adoption decision*' }
+    ) {
+        $first = Join-Path $receiptRoot 'azd-sysmon-intune-state.json'
+        $second = Join-Path $receiptRoot 'azd-sysmon-ama-application-state.json'
+        $state = Join-Path $receiptRoot 'azd-sysmon-state.json'
+        $marker = Join-Path $receiptRoot 'cleanup.log'
+        @'
+param($StatePath)
+Set-Content -LiteralPath (Join-Path (Split-Path -Parent $StatePath) 'cleanup.log') -Value 'helper called'
+'@ | Set-Content -LiteralPath (Join-Path $scriptRoot 'Remove-IntuneRemediation.ps1')
+        Copy-Item (Join-Path $sourceRoot 'scripts/Remove-IntuneAmaApplication.ps1') $scriptRoot
+        @{
+            template='azd-sysmon'; environmentName='cleanup-test'; intuneRemediation=$true; intuneAmaApplication=$true
+        } | ConvertTo-Json | Set-Content -LiteralPath $state
+        '{"template":"azd-sysmon","environmentName":"cleanup-test","objectType":"intune-device-health-script","status":"assigned","adoptedExisting":false}' |
+            Set-Content -LiteralPath $first
+        ('{"template":"azd-sysmon","environmentName":"cleanup-test","objectType":"intune-windows-msi-application",'+$tail+'}') |
+            Set-Content -LiteralPath $second
+        $before = Get-FileHash -LiteralPath $first,$second,$state
+        { & $preDown } | Should -Throw $expected
+        Test-Path -LiteralPath $marker | Should -BeFalse
+        foreach ($entry in $before) {
+            (Get-FileHash -LiteralPath $entry.Path).Hash | Should -BeExactly $entry.Hash
+        }
+    }
+
     It 'continues when receipt-bound helpers already recorded removal' {
         foreach ($helper in 'Remove-IntuneRemediation.ps1', 'Remove-IntuneAmaApplication.ps1', 'Remove-LiveResponseScript.ps1') {
             Copy-Item (Join-Path $sourceRoot "scripts/$helper") (Join-Path $scriptRoot $helper)
@@ -364,6 +393,35 @@ param(
         $receipt.removedUtc | Should -Not -BeNullOrEmpty
     }
 
+    It 'keeps an active <kind> receipt after <label> and sends no DELETE' -ForEach @(
+        @{kind='Remediation'; type='intune-device-health-script'; idField='scriptId'; label='typed forbidden with misleading text'; responseCode=403}
+        @{kind='AmaApplication'; type='intune-windows-msi-application'; idField='applicationId'; label='untyped not-found text'; responseCode=$null}
+    ) {
+        $statePath = Join-Path $receiptRoot 'object.json'
+        $receipt = @{
+            template='azd-sysmon'; objectType=$type; environmentName='cleanup-test'; status='assigned'; account='operator@example.test'
+            tenantId='22222222-2222-4222-8222-222222222222'; groupId='33333333-3333-4333-8333-333333333333'; adoptedExisting=$false
+        }
+        $receipt[$idField] = '44444444-4444-4444-8444-444444444444'
+        $receipt | ConvertTo-Json | Set-Content -LiteralPath $statePath
+        $before = (Get-FileHash -LiteralPath $statePath).Hash
+        Mock Import-Module {}
+        Mock Connect-AzdGraphSession {}
+        Mock Invoke-MgGraphRequest {
+            $exception = [Exception]::new('Synthetic transport diagnostic with an unrelated ResourceNotFound (404) reference.')
+            if ($null -ne $responseCode) {
+                $exception | Add-Member -NotePropertyName Response -NotePropertyValue ([pscustomobject]@{ StatusCode=$responseCode })
+            }
+            throw $exception
+        }
+
+        { & (Join-Path $sourceRoot "scripts/Remove-Intune$kind.ps1") -StatePath $statePath } | Should -Throw '*Synthetic transport diagnostic*'
+        Should -Invoke Invoke-MgGraphRequest -Exactly 1 -ParameterFilter { $Method -eq 'GET' }
+        Should -Invoke Invoke-MgGraphRequest -Exactly 0 -ParameterFilter { $Method -eq 'DELETE' }
+        (Get-FileHash -LiteralPath $statePath).Hash | Should -BeExactly $before
+        Test-Path -LiteralPath "$statePath.previous" | Should -BeFalse
+    }
+
     It 'deletes an owned Intune AMA application through the device app management endpoint' {
         $statePath = Join-Path $receiptRoot 'ama.json'
         $applicationId = '44444444-4444-4444-8444-444444444444'
@@ -398,5 +456,10 @@ param(
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'GET' -and $Uri -eq "https://graph.microsoft.com/v1.0/deviceAppManagement/mobileApps/$applicationId/assignments?`$top=100" }
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'DELETE' -and $Uri -eq "https://graph.microsoft.com/v1.0/deviceAppManagement/mobileApps/$applicationId" }
         (Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json).status | Should -Be 'removed'
+        $removedHash = (Get-FileHash -LiteralPath $statePath).Hash
+        & (Join-Path $sourceRoot 'scripts/Remove-IntuneAmaApplication.ps1') -StatePath $statePath
+        Should -Invoke Connect-AzdGraphSession -Times 1 -Exactly
+        Should -Invoke Invoke-MgGraphRequest -Times 3 -Exactly
+        (Get-FileHash -LiteralPath $statePath).Hash | Should -BeExactly $removedHash
     }
 }
