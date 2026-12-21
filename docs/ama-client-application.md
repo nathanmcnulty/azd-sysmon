@@ -2,13 +2,21 @@
 
 `Build-AmaPackage.ps1` obtains the Microsoft Azure Monitor Agent Windows client MSI from the exact `download.microsoft.com` URL in `config/ama-client-release.json`. It checks the pinned SHA-256 and a valid Microsoft Authenticode signature, then stores the MSI in `.artifacts/ama/`. The MSI is intentionally not committed.
 
-Use the Azure Monitor Agent VM extension on ordinary Azure VMs, including VMs
-running a Windows 11 client image. The pinned Windows client MSI rejects
-installation on those VMs. See [Microsoft's supported device types and installation methods](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-windows-client#supported-device-types).
+Use the Azure Monitor Agent VM extension on ordinary Azure VMs that run a
+supported operating system, including Windows 11 Enterprise. The pinned
+Windows client MSI rejects ordinary Azure IaaS VMs. An Enterprise image's
+availability in Azure does not change that installer restriction. See
+[Microsoft's supported operating systems](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-supported-operating-systems)
+and [client device requirements](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-windows-client#supported-device-types).
 
 For clean MSI validation, select a supported disposable Windows client with
-AMA absent, such as a physical Windows 11 workstation that meets the
+AMA absent. Candidates include a physical Windows 11 workstation or an
+appropriately licensed Windows 365 Cloud PC. Both must meet the
 [client installer prerequisites](https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-windows-client#prerequisites).
+The pinned MSI also admits partner-identified Microsoft Dev Box environments.
+For a Dev Box candidate, verify service availability and the dev center's
+automatic AMA installation setting before selecting a clean device. See
+[Microsoft Dev Box monitoring settings](https://learn.microsoft.com/en-us/azure/dev-box/how-to-manage-dev-center).
 
 `Deploy-IntuneAmaApplication.ps1` publishes that MSI as an Intune `windowsMobileMSI` line-of-business application. It encrypts the content with the `ProfileVersion1` layout, waits for the Intune upload URI and commit states with bounded polling, commits the content version, and makes a required group assignment.
 
