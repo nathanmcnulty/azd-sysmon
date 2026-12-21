@@ -27,11 +27,11 @@
       "sha256": "8c3fecd93b875c82817aceebb713c4cd3392077212a06606f7f27301d2626813"
     }
   },
-  "configBundleSha256": "facc28a1b93b6f9205b09d493cedb4ac497554104d0f4ce6abe3a3260db5f128",
+  "configBundleSha256": "1d73268775aaa306fe3dd3aefac40c52f43a36dec7479a8289f86e5d43fc1aff",
   "generatedFiles": {
     ".\\deploy\\intune\\Detect-Sysmon.ps1": "6288ad710903647218505d42c9fb8cb09da0ebd72f55aecc82d9f33bd36f3a3e",
-    ".\\deploy\\intune\\Remediate-Sysmon.ps1": "fca610c63d44936a49b659ed039df0bfae155349d5f8f54b6a094fcd52b7b5d4",
-    ".\\deploy\\live-response\\Install-Sysmon.ps1": "fca610c63d44936a49b659ed039df0bfae155349d5f8f54b6a094fcd52b7b5d4",
-    ".\\deploy\\azure-vm\\Install-Sysmon.ps1": "fca610c63d44936a49b659ed039df0bfae155349d5f8f54b6a094fcd52b7b5d4"
+    ".\\deploy\\intune\\Remediate-Sysmon.ps1": "133fff1c04858cd14d300912b7d50805dbd04628c5ea37700bf92e3ed3d27f6a",
+    ".\\deploy\\live-response\\Install-Sysmon.ps1": "133fff1c04858cd14d300912b7d50805dbd04628c5ea37700bf92e3ed3d27f6a",
+    ".\\deploy\\azure-vm\\Install-Sysmon.ps1": "133fff1c04858cd14d300912b7d50805dbd04628c5ea37700bf92e3ed3d27f6a"
   }
 }
