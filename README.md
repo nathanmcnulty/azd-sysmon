@@ -36,7 +36,7 @@ The optional DCR collects `Microsoft-Windows-Sysmon/Operational` through the `Mi
 
 ## Deployment choices
 
-For hosts already onboarded to Microsoft Defender for Endpoint, start with the [pinned upstream MDE augment profile](docs/configuration.md#minimal-configuration-for-mde-hosts). The configuration-only command applies the reviewed XML to inbox Sysmon. Review the upstream file-delete rule before broad rollout.
+For hosts already onboarded to Microsoft Defender for Endpoint, start with the [pinned upstream MDE augment profile](docs/configuration.md#minimal-configuration-for-mde-hosts). The configuration-only command applies the reviewed profile to inbox Sysmon with deleted-file archiving disabled by default. The verbatim upstream profile is an explicit archival opt-in.
 
 `AZD_SYSMON_CONFIG` defaults to `balanced`. Available packaged choices are:
 

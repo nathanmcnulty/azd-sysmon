@@ -1,0 +1,1970 @@
+<Sysmon schemaversion="4.91">
+  <!--                       NOTICE : This is a modified version of Sysmon-Modular that is restructured to enhance                 -->
+  <!--                        config layering and MITRE ATT&CK Technique mapping                                                   -->
+  <!--                        for more information go to https://github.com/olafhartong/sysmon-modular/wiki                        -->
+  <!--                                                                                                                             -->
+  <!--  //**                  ***//                                                                                                -->
+  <!-- ///#(**               **%(///                                                                                               -->
+  <!-- ((&&&**               **&&&((                                                                                               -->
+  <!--  (&&&**   ,(((((((.   **&&&(                                                                                                -->
+  <!--  ((&&**(((((//(((((((/**&&((      _____                                                            __      __               -->
+  <!--   (&&///((////(((((((///&&(      / ___/__  ___________ ___  ____  ____        ____ ___  ____  ____/ /_  __/ /___ ______     -->
+  <!--    &////(/////(((((/(////&       \__ \/ / / / ___/ __ `__ \/ __ \/ __ \______/ __ `__ \/ __ \/ __  / / / / / __ `/ ___/     -->
+  <!--    ((//  /////(/////  /(((      ___/ / /_/ (__  ) / / / / / /_/ / / / /_____/ / / / / / /_/ / /_/ / /_/ / / /_/ / /         -->
+  <!--   &(((((#.///////// #(((((&    /____/\__, /____/_/ /_/ /_/\____/_/ /_/     /_/ /_/ /_/\____/\__,_/\__,_/_/\__,_/_/          -->
+  <!--    &&&&((#///////((#((&&&&          /____/                                                                                  -->
+  <!--      &&&&(#/***//(#(&&&&                                                                                                    -->
+  <!--        &&&&****///&&&&                                                                            by Olaf Hartong           -->
+  <!--           (&    ,&.                                                                                  & friends              -->
+  <!--            .*&&*.                                                                                                           -->
+  <!--                                                                                                                             -->
+  <HashAlgorithms>*</HashAlgorithms>
+  <!-- This now also determines the file names of the files preserved (String) -->
+  <CheckRevocation>False</CheckRevocation>
+  <!-- Setting this to true might impact performance -->
+  <DnsLookup>False</DnsLookup>
+  <!-- Disables lookup behavior, default is True (Boolean) -->
+  <!-- Sets the name of the directory in the C:\ root where preserved files will be saved (String)-->
+  <EventFiltering>
+    <RuleGroup groupRelation="or" name="">
+      <ProcessAccess onmatch="exclude">
+        <SourceImage condition="is">C:\Program Files\Adobe\Adobe Creative Cloud Experience\libs\node.exe</SourceImage>
+        <SourceImage condition="contains all">C:\Program Files;\Common Files\Adobe\AdobeGCClient\AGMService.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\Adobe\Acrobat DC\Acrobat\Acrobat.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\Adobe\Acrobat DC\Acrobat\AcroCEF\AcroCEF.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\AdobeARMHelper.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\Adobe\Adobe Photoshop 2021\Photoshop.exe</SourceImage>
+        <TargetImage condition="begin with">C:\Program Files\Autodesk\Autodesk Desktop App</TargetImage>
+        <TargetImage condition="begin with">C:\Program Files (x86)\Autodesk\Autodesk Desktop App</TargetImage>
+        <Rule groupRelation="and">
+          <SourceImage condition="is">C:\Program Files\Microsoft Monitoring Agent\Agent\MonitoringHost.exe</SourceImage>
+          <TargetImage condition="is">C:\Windows\system32\cscript.exe</TargetImage>
+        </Rule>
+        <SourceImage condition="contains all">C:\WindowsAzure\GuestAgent_;CollectGuestLogs.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\Microsoft Monitoring Agent\Agent\HealthService.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\CarbonBlack\cb.exe</SourceImage>
+        <!--CarbonBlack:Response-->
+        <!--  COMMENT: Chrome's SW Reporter allegedly scans many different processes, functioning more as AV than chrome integrity verification https://twitter.com/swagitda_/status/979477998142476289 -->
+        <!--  COMMENT: The most noise seems to come from software_reporter_tool scanning itself and chrome with these perms - 1410 is read and write access to the process's virtual memory -->
+        <Rule groupRelation="and" name="Exclude Chrome SW Reporter into Reporter">
+          <SourceImage condition="image">software_reporter_tool.exe</SourceImage>
+          <TargetImage condition="image">software_reporter_tool.exe</TargetImage>
+          <GrantedAccess condition="is">0x1410</GrantedAccess>
+        </Rule>
+        <Rule groupRelation="and" name="Exclude Chrome SW Reporter into Chrome">
+          <SourceImage condition="image">software_reporter_tool.exe</SourceImage>
+          <TargetImage condition="image">chrome.exe</TargetImage>
+          <GrantedAccess condition="is">0x1410</GrantedAccess>
+        </Rule>
+        <!--  COMMENT: Chrome's SW Reporter allegedly scans many different processes, functioning more as AV than chrome integrity verification https://twitter.com/swagitda_/status/979477998142476289 -->
+        <!--  COMMENT: This rule excludes all process access from software reporter. -->
+        <Rule groupRelation="and" name="Exclude Chrome SW Reporter Accessing Anything">
+          <SourceImage condition="image">software_reporter_tool.exe</SourceImage>
+          <GrantedAccess condition="is">0x1410</GrantedAccess>
+        </Rule>
+        <SourceImage condition="contains all">C:\Program Files\Cisco\AMP\;sfc.exe</SourceImage>
+        <!--Cisco AMP-->
+        <SourceImage condition="contains all">C:\Users\;\AppData\Local\Citrix\ICA Client\receiver\Receiver.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\Citrix\ICA Client\Receiver\Receiver.exe</SourceImage>
+        <SourceImage condition="is">c:\Program Files\Couchbase\Server\bin\sigar_port.exe</SourceImage>
+        <SourceImage condition="contains all">C:\Program Files\Elastic\Agent\data\;\metricbeat.exe</SourceImage>
+        <!--Very Noisy-->
+        <SourceImage condition="contains all">C:\Program Files;\FireEye\xagt\xagt.exe</SourceImage>
+        <!--FireEye Agent-->
+        <SourceImage condition="is">C:\Program Files (x86)\Ivanti\Workspace Control\cpushld.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\RES Software\Workspace Manager\cpushld.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\Ivanti\Workspace Control\cpushld.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\RES Software\Workspace Manager\cpushld.exe</SourceImage>
+        <SourceImage condition="end with">wmiprvse.exe</SourceImage>
+        <SourceImage condition="end with">GoogleUpdate.exe</SourceImage>
+        <SourceImage condition="end with">LTSVC.exe</SourceImage>
+        <SourceImage condition="end with">taskmgr.exe</SourceImage>
+        <SourceImage condition="end with">VBoxService.exe</SourceImage>
+        <!-- Virtual Box -->
+        <SourceImage condition="end with">vmtoolsd.exe</SourceImage>
+        <!-- VMWare -->
+        <SourceImage condition="end with">\Citrix\System32\wfshell.exe</SourceImage>
+        <!--Citrix process in C:\Program Files (x86)\Citrix\System32\wfshell.exe -->
+        <SourceImage condition="is">C:\Windows\System32\lsm.exe</SourceImage>
+        <!-- System process under C:\Windows\System32\lsm.exe -->
+        <SourceImage condition="end with">Microsoft.Identity.AadConnect.Health.AadSync.Host.exe</SourceImage>
+        <!-- Microsoft Azure AD Connect Health Sync Agent -->
+        <SourceImage condition="begin with">C:\Program Files (x86)\Symantec\Symantec Endpoint Protection</SourceImage>
+        <!-- Symantec -->
+        <GrantedAccess>0x1000</GrantedAccess>
+        <!-- PROCESS_QUERY_LIMITED_INFORMATION Generic call, quite noisy and tells not much-->
+        <GrantedAccess>0x1400</GrantedAccess>
+        <!-- PROCESS_QUERY_LIMITED_INFORMATION + PROCESS_QUERY_INFORMATION Generic call, quite noisy and tells nothing-->
+        <GrantedAccess>0x101400</GrantedAccess>
+        <!-- PROCESS_QUERY_LIMITED_INFORMATION + PROCESS_QUERY_INFORMATION + SYNCHRONIZE Generic call, quite noisy and tells nothing-->
+        <GrantedAccess>0x101000</GrantedAccess>
+        <!-- PROCESS_QUERY_LIMITED_INFORMATION + SYNCHRONIZE Generic call, quite noisy and tells nothing-->
+        <SourceImage condition="is">C:\Program Files\McAfee\Endpoint Security\Endpoint Security Platform\mfeesp.exe</SourceImage>
+        <!--McAfee:Endpoint Security Platform-->
+        <SourceImage condition="is">C:\Program Files\McAfee\Agent\x86\macompatsvc.exe</SourceImage>
+        <!--McAfee:Agent-->
+        <SourceImage condition="is">C:\Program Files\Windows Defender Advanced Threat Protection\MsSense.exe</SourceImage>
+        <SourceImage condition="contains all">C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\DataCollection\;\OpenHandleCollector.exe</SourceImage>
+        <SourceImage condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\StandaloneUpdater\OneDriveSetup.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE</SourceImage>
+        <SourceImage condition="is">C:\Program Files\PowerToys\modules\KeyboardManager\KeyboardManagerEngine\PowerToys.KeyboardManagerEngine.exe</SourceImage>
+        <Rule groupRelation="and">
+          <SourceImage condition="contains all">C:\Users\;\AppData\Local\Microsoft\Teams\current\Teams.exe</SourceImage>
+          <TargetImage condition="contains all">C:\Users\;\AppData\Local\Microsoft\Teams\current\Teams.exe</TargetImage>
+        </Rule>
+        <SourceImage condition="is">C:\Program Files\Microsoft Security Client\MsMpEng.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\Windows Defender\MsMpEng.exe</SourceImage>
+        <SourceImage condition="contains all">C:\ProgramData\Microsoft\Windows Defender\Platform\;\MsMpEng.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\Mobatek\MobaXterm\MobaXterm.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\Palo Alto Networks\Traps\cyserver.exe</SourceImage>
+        <!--Palo Alto Cortex XDR-->
+        <SourceImage condition="is">C:\Program Files\Qualys\QualysAgent\QualysAgent.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\Razer Chroma SDK\bin\RzSDKService.exe</SourceImage>
+        <SourceImage condition="is">C:\WINDOWS\CCM\CcmExec.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\Splunk\bin\splunkd.exe</SourceImage>
+        <Rule groupRelation="and">
+          <SourceImage condition="is">C:\Program Files\Microsoft VS Code\Code.exe</SourceImage>
+          <TargetImage condition="is">C:\Program Files\Microsoft VS Code\Code.exe</TargetImage>
+          <GrantedAccess condition="is">0x100000</GrantedAccess>
+          <!--SYNCHRONIZE access to its children -->
+        </Rule>
+        <Rule groupRelation="and">
+          <SourceImage condition="is">C:\Program Files\Microsoft VS Code\Code.exe</SourceImage>
+          <TargetImage condition="is">C:\Program Files\Microsoft VS Code\Code.exe</TargetImage>
+          <GrantedAccess condition="is">0x1401</GrantedAccess>
+          <!--PROCESS_QUERY_LIMITED_INFORMATION,PROCESS_QUERY_INFORMATION and PROCESS_TERMINATE access to its children-->
+        </Rule>
+        <Rule groupRelation="and">
+          <SourceImage condition="contains all">C:\Users\;\AppData\Local\Programs\Microsoft VS Code\Code.exe</SourceImage>
+          <TargetImage condition="contains all">C:\Users\;\AppData\Local\Programs\Microsoft VS Code\Code.exe</TargetImage>
+          <GrantedAccess condition="is">0x1401</GrantedAccess>
+          <!--PROCESS_QUERY_LIMITED_INFORMATION,PROCESS_QUERY_INFORMATION and PROCESS_TERMINATE access to its children-->
+        </Rule>
+        <SourceImage condition="is">C:\Program Files (x86)\VMware\VMWare Player\vmware-authd.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files (x86)\VMware\VMware Workstation\vmware-authd.exe</SourceImage>
+        <SourceImage condition="is">C:\Program Files\WinZip\FAHWindow64.exe</SourceImage>
+      </ProcessAccess>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ProcessAccess onmatch="include">
+        <CallTrace condition="contains" name="technique_id=T1003,technique_name=OS Credential Dumping">dbghelp.dll</CallTrace>
+        <CallTrace condition="contains" name="technique_id=T1003,technique_name=OS Credential Dumping">dbgcore.dll</CallTrace>
+        <TargetImage condition="contains">Desktop</TargetImage>
+        <!--Files on the Desktop-->
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\csrss.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x1F1FFF</GrantedAccess>
+        </Rule>
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\wininit.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x1F1FFF</GrantedAccess>
+        </Rule>
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\winlogon.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x1F1FFF</GrantedAccess>
+        </Rule>
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\services.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x1F1FFF</GrantedAccess>
+        </Rule>
+        <GrantedAccess name="technique_id=T1055.012,technique_name=Process Hollowing">0x21410</GrantedAccess>
+        <!-- misc::detours in Mimikatz, thanks @Carlos_Perez -->
+        <!-- In some environments this causes HIGH CPU usage by sysmon, remove this module when that occurs -->
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\lsass.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x1FFFFF</GrantedAccess>
+          <!--Expect EDRs/AVs to also trigger this-->
+        </Rule>
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\lsass.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x1F1FFF</GrantedAccess>
+        </Rule>
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\lsass.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x1010</GrantedAccess>
+        </Rule>
+        <Rule groupRelation="and">
+          <TargetImage condition="is" name="technique_id=T1003,technique_name=OS Credential Dumping">C:\Windows\system32\lsass.exe</TargetImage>
+          <!--Mitre T1098-->
+          <!--Mitre T1550.002-->
+          <!--Mitre T1003-->
+          <!-- depending on what you're running on your host, this might be noisy-->
+          <GrantedAccess>0x143A</GrantedAccess>
+        </Rule>
+        <Rule groupRelation="and">
+          <TargetImage condition="image" name="technique_id=T1003,technique_name=OS Credential Dumping">lsass.exe</TargetImage>
+          <!--https://pentestlab.blog/2018/05/15/lateral-movement-winrm/-->
+          <SourceImage condition="image" name="technique_id=T1003,technique_name=OS Credential Dumping">wsmprovhost.exe</SourceImage>
+        </Rule>
+        <!-- Credit to @Antonlovesdnb https://blog.pwntario.com/team-posts/antons-posts/hunting-malicious-macros-->
+        <Rule groupRelation="and" name="technique_id=T1055,technique_name=Process Injection">
+          <SourceImage condition="contains all">C:\Program Files;\Microsoft Office\Root\Office</SourceImage>
+          <CallTrace condition="contains">\Microsoft Shared\VBA</CallTrace>
+        </Rule>
+        <Rule groupRelation="and">
+          <CallTrace condition="contains all" name="technique_id=T1055.001,technique_name=Dynamic-link Library Injection">C:\Windows\SYSTEM32\ntdll.dll;C:\Windows\System32\kernelbase.dll;UNKNOWN</CallTrace>
+          <!--@darkquassar-->
+          <GrantedAccess condition="contains any" name="technique_id=T1055.001,technique_name=Dynamic-link Library Injection">0x1F0FFF;0x1F1FFF;0x143A;0x1410;0x1010;0x1F2FFF;0x1F3FFF;0x1FFFFF;0x147A;0x1028</GrantedAccess>
+        </Rule>
+        <!--<GrantedAccess name="technique_id=T1057,technique_name=Process Discovery">0x1410</GrantedAccess>  Disabled, quite noisy -->
+        <!--Experimental: when a process accesses a lot of other processes this is process discovery through meterpreter for example-->
+        <GrantedAccess name="technique_id=T1055.012,technique_name=Process Hollowing">0x0800</GrantedAccess>
+        <!-- PROCESS_SUSPEND_RESUME -->
+        <GrantedAccess name="technique_id=T1003,technique_name=OS Credential Dumping">0x0810</GrantedAccess>
+        <!-- PROCESS_SUSPEND_RESUME + PROCESS_VM_READ - possible memory dump to extract sensitive information -->
+        <GrantedAccess name="technique_id=T1055,technique_name=Process Injection">0x0820</GrantedAccess>
+        <!-- PROCESS_SUSPEND_RESUME + PROCESS_VM_WRITE - possible memory injection -->
+        <GrantedAccess name="technique_id=T1055.012,technique_name=Process Hollowing">0x800</GrantedAccess>
+        <!-- PROCESS_SUSPEND_RESUME -->
+        <GrantedAccess name="technique_id=T1003,technique_name=OS Credential Dumping">0x810</GrantedAccess>
+        <!-- PROCESS_SUSPEND_RESUME + PROCESS_VM_READ - possible memory dump to extract sensitive information -->
+        <GrantedAccess name="technique_id=T1055,technique_name=Process Injection">0x820</GrantedAccess>
+        <!-- PROCESS_SUSPEND_RESUME + PROCESS_VM_WRITE - possible memory injection -->
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\PerfLogs\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\$Recycle.bin\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Intel\Logs\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Users\Default\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Users\Public\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Users\NetworkService\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Fonts\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Debug\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Media\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Help\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\addins\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\repair\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\security\</SourceImage>
+        <SourceImage condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\system32\config\systemprofile\</SourceImage>
+        <SourceImage condition="contains" name="technique_id=T1036,technique_name=Masquerading">VolumeShadowCopy</SourceImage>
+        <SourceImage condition="contains" name="technique_id=T1036,technique_name=Masquerading">\htdocs\</SourceImage>
+        <SourceImage condition="contains" name="technique_id=T1036,technique_name=Masquerading">\wwwroot\</SourceImage>
+        <SourceImage condition="contains" name="technique_id=T1036,technique_name=Masquerading">\Temp\</SourceImage>
+        <Rule groupRelation="and">
+          <SourceImage condition="contains" name="technique_id=T1036,technique_name=Masquerading">\AppData\</SourceImage>
+          <SourceImage condition="not end with">\AppData\Local\Microsoft\Teams\current\Teams.exe</SourceImage>
+        </Rule>
+        <Rule groupRelation="and">
+          <CallTrace condition="contains" name="technique_id=T1059.001,technique_name=PowerShell">System.Management.Automation.ni.dll</CallTrace>
+          <SourceImage condition="is not">C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</SourceImage>
+        </Rule>
+        <Rule groupRelation="and">
+          <!-- https://medium.com/falconforce/falconfriday-direct-system-calls-and-cobalt-strike-bofs-0xff14-741fa8e1bdd6 -->
+          <CallTrace condition="not begin with" name="technique_id=T1055,technique_name=Process Injection">C:\Windows\SYSTEM32\ntdll.dll</CallTrace>
+          <CallTrace condition="not begin with" name="technique_id=T1055,technique_name=Process Injection">C:\Windows\SYSTEM32\win32u.dll</CallTrace>
+          <CallTrace condition="not begin with" name="technique_id=T1055,technique_name=Process Injection">C:\Windows\SYSTEM32\wow64win.dll</CallTrace>
+        </Rule>
+      </ProcessAccess>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileCreate onmatch="exclude">
+        <TargetFilename condition="contains all">C:\Windows\Prefetch;.pf</TargetFilename>
+        <!-- Exclude Heartbeat -->
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+          <TargetFilename condition="is">C:\Windows\ServiceProfiles\LocalService\AppData\Local\lastalive0.dat</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+          <TargetFilename condition="is">C:\Windows\ServiceProfiles\LocalService\AppData\Local\lastalive1.dat</TargetFilename>
+        </Rule>
+      </FileCreate>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="end with" name="AI agent configuration: Codex">\.codex\config.toml</TargetFilename>
+        <Rule groupRelation="and" name="AI agent configuration: Codex execution rules">
+          <TargetFilename condition="contains">\.codex\rules\</TargetFilename>
+          <TargetFilename condition="end with">.rules</TargetFilename>
+        </Rule>
+        <!-- https://code.claude.com/docs/en/settings; includes permissions, hooks, and plugin settings. -->
+        <TargetFilename condition="end with" name="AI agent configuration: Claude Code settings">\.claude\settings.json</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent configuration: Claude Code local settings">\.claude\settings.local.json</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent configuration: Claude Code user state and MCP">\.claude.json</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent configuration: Project MCP servers">\.mcp.json</TargetFilename>
+        <!-- https://cursor.com/help/customization/mcp -->
+        <TargetFilename condition="end with" name="AI agent configuration: Cursor MCP servers">\.cursor\mcp.json</TargetFilename>
+        <!-- https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/configuration.md -->
+        <TargetFilename condition="end with" name="AI agent configuration: Gemini CLI settings">\.gemini\settings.json</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent configuration: Gemini CLI extension">\gemini-extension.json</TargetFilename>
+        <!-- https://opencode.ai/docs/config/ -->
+        <TargetFilename condition="end with" name="AI agent configuration: OpenCode JSON">\opencode.json</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent configuration: OpenCode JSONC">\opencode.jsonc</TargetFilename>
+        <!-- https://kiro.dev/docs/mcp/configuration/ -->
+        <TargetFilename condition="end with" name="AI agent configuration: Kiro MCP servers">\.kiro\settings\mcp.json</TargetFilename>
+        <!-- https://docs.openclaw.ai/concepts/agent-workspace; add custom state directories or named profiles as needed. -->
+        <TargetFilename condition="end with" name="AI agent configuration: OpenClaw">\.openclaw\openclaw.json</TargetFilename>
+        <!-- ATT&CK: https://attack.mitre.org/techniques/T1546/ includes AI coding-agent hook persistence. -->
+        <!-- https://cursor.com/docs/hooks -->
+        <TargetFilename condition="end with" name="technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cursor configuration">\.cursor\hooks.json</TargetFilename>
+        <TargetFilename condition="contains" name="technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cursor scripts">\.cursor\hooks\</TargetFilename>
+        <!-- https://docs.cline.bot/customization/hooks -->
+        <TargetFilename condition="contains" name="technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cline project hooks">\.clinerules\hooks\</TargetFilename>
+        <TargetFilename condition="contains" name="technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Cline global hooks">\Documents\Cline\Hooks\</TargetFilename>
+        <!-- https://kiro.dev/docs/hooks/ -->
+        <TargetFilename condition="contains" name="technique_id=T1546,technique_name=Event Triggered Execution,rule=AI agent hooks: Kiro definitions and scripts">\.kiro\hooks\</TargetFilename>
+        <!-- Add paths for hook scripts stored elsewhere. Claude Code hook declarations are covered by include_ai_agent_configuration.xml. -->
+        <!-- Agent instruction files can appear at any level in a project. -->
+        <TargetFilename condition="end with" name="AI agent instructions: AGENTS.md">\AGENTS.md</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent instructions: Claude Code">\CLAUDE.md</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent instructions: Gemini CLI">\GEMINI.md</TargetFilename>
+        <!-- https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions -->
+        <TargetFilename condition="end with" name="AI agent instructions: GitHub Copilot">\.github\copilot-instructions.md</TargetFilename>
+        <Rule groupRelation="and" name="AI agent instructions: GitHub Copilot path-specific instructions">
+          <TargetFilename condition="contains">\.github\instructions\</TargetFilename>
+          <TargetFilename condition="end with">.instructions.md</TargetFilename>
+        </Rule>
+        <!-- https://cursor.com/docs/rules -->
+        <Rule groupRelation="and" name="AI agent instructions: Cursor rules">
+          <TargetFilename condition="contains">\.cursor\rules\</TargetFilename>
+          <TargetFilename condition="end with">.mdc</TargetFilename>
+        </Rule>
+        <!-- https://opencode.ai/docs/agents/ and https://opencode.ai/docs/commands/ -->
+        <Rule groupRelation="and" name="AI agent instructions: OpenCode agents and commands">
+          <TargetFilename condition="contains any">\.opencode\agents\;\.opencode\commands\;\.config\opencode\agents\;\.config\opencode\commands\</TargetFilename>
+          <TargetFilename condition="end with">.md</TargetFilename>
+        </Rule>
+        <!-- https://kiro.dev/docs/custom-agents/configuration-reference/ -->
+        <Rule groupRelation="and" name="AI agent instructions: Kiro agent definitions">
+          <TargetFilename condition="contains">\.kiro\agents\</TargetFilename>
+          <TargetFilename condition="end with">.json</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="AI agent instructions: Kiro steering">
+          <TargetFilename condition="contains">\.kiro\steering\</TargetFilename>
+          <TargetFilename condition="end with">.md</TargetFilename>
+        </Rule>
+        <!-- https://docs.cline.bot/customization/cline-rules; hooks are covered in include_ai_agent_hooks.xml. -->
+        <Rule groupRelation="and" name="AI agent instructions: Cline Markdown rules">
+          <TargetFilename condition="contains">\.clinerules\</TargetFilename>
+          <TargetFilename condition="end with">.md</TargetFilename>
+          <TargetFilename condition="excludes">\.clinerules\hooks\</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="AI agent instructions: Cline text rules">
+          <TargetFilename condition="contains">\.clinerules\</TargetFilename>
+          <TargetFilename condition="end with">.txt</TargetFilename>
+          <TargetFilename condition="excludes">\.clinerules\hooks\</TargetFilename>
+        </Rule>
+        <!-- https://docs.openclaw.ai/concepts/agent-workspace -->
+        <!-- Default OpenClaw workspace. Add paths for custom workspaces or named profiles. -->
+        <TargetFilename condition="end with" name="AI agent instructions: OpenClaw persona">\.openclaw\workspace\SOUL.md</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent instructions: OpenClaw tools">\.openclaw\workspace\TOOLS.md</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent instructions: OpenClaw heartbeat">\.openclaw\workspace\HEARTBEAT.md</TargetFilename>
+        <TargetFilename condition="end with" name="AI agent skill definitions">skill.md</TargetFilename>
+        <!--Skill definition files -->
+        <TargetFilename condition="end with" name="technique_id=T1176.001,technique_name=Browser Extensions">.crx</TargetFilename>
+        <Rule groupRelation="and" name="technique_id=T1176.001,technique_name=Browser Extensions">
+          <TargetFilename condition="contains">\Google\Chrome\User Data\</TargetFilename>
+          <TargetFilename condition="contains">\Extensions\</TargetFilename>
+          <TargetFilename condition="end with">\manifest.json</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1176.001,technique_name=Browser Extensions">
+          <TargetFilename condition="contains">\Microsoft\Edge\User Data\</TargetFilename>
+          <TargetFilename condition="contains">\Extensions\</TargetFilename>
+          <TargetFilename condition="end with">\manifest.json</TargetFilename>
+        </Rule>
+        <TargetFilename condition="contains all">C:\Users\;\.ssh\</TargetFilename>
+        <Rule groupRelation="and" name="technique_id=T1003.003,technique_name=NTDS">
+          <TargetFilename condition="end with">\ntds.dit</TargetFilename>
+          <TargetFilename condition="is not">C:\Windows\NTDS\ntds.dit</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1003.002,technique_name=Security Account Manager">
+          <TargetFilename condition="end with">\SAM</TargetFilename>
+          <TargetFilename condition="is not">C:\Windows\System32\config\SAM</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1003.004,technique_name=LSA Secrets">
+          <TargetFilename condition="end with">\SECURITY</TargetFilename>
+          <TargetFilename condition="is not">C:\Windows\System32\config\SECURITY</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1003,technique_name=OS Credential Dumping">
+          <TargetFilename condition="end with">\SYSTEM</TargetFilename>
+          <TargetFilename condition="is not">C:\Windows\System32\config\SYSTEM</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1203,technique_name=Exploitation for Client Execution">
+          <!-- CVE-2021-40444 https://twitter.com/RonnyTNL/status/1436334640617373699 -->
+          <!--	COMMENT: Taken from https://github.com/Neo23x0/sysmon-config/blob/935685e5b2689a6e1bbe81bbf4ccebff92d45a91/sysmonconfig-export.xml#L609 -->
+          <!-- Further investigation needed for full CVE coverage: https://billdemirkapi.me/unpacking-cve-2021-40444-microsoft-office-rce/  -->
+          <Image condition="end with">\WINWORD.EXE</Image>
+          <TargetFilename condition="contains any">.cab;.inf</TargetFilename>
+        </Rule>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.cpl</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.jar</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.reg</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.sct</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.xsl</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.xlm</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.xslt</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.diagcab</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.library-ms</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.search-ms</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.gadget</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.one</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.onepkg</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.vhd</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.vhdx</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.msi</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.msp</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1204.002,technique_name=Malicious File">.mst</TargetFilename>
+        <Rule groupRelation="and" name="technique_id=T1003.001,technique_name=LSASS Memory">
+          <Image condition="contains any">\rundll32.exe;\procdump.exe;\procdump64.exe;\taskmgr.exe;\werfault.exe;\createdump.exe</Image>
+          <TargetFilename condition="end with">.dmp</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685,technique_name=Disable or Modify Tools">
+          <TargetFilename condition="contains any">\Microsoft\Windows Defender Advanced Threat Protection\Cache\;\Microsoft\Windows Defender Advanced Threat Protection\DataCollection\;\Microsoft\Windows Defender Advanced Threat Protection\Downloads\</TargetFilename>
+          <Image condition="excludes any">\Windows Defender Advanced Threat Protection\;\Windows Defender\</Image>
+        </Rule>
+        <TargetFilename condition="contains all" name="technique_id=T1552.001,technique_name=Credentials In Files">\AppData\Roaming\FileZilla\;sitemanager.xml</TargetFilename>
+        <TargetFilename condition="contains all" name="technique_id=T1552.001,technique_name=Credentials In Files">\Documents\SuperPuTTY\;Sessions.xml</TargetFilename>
+        <TargetFilename condition="contains all" name="technique_id=T1552.001,technique_name=Credentials In Files">\AppData\Roaming\doctl\;config.yaml</TargetFilename>
+        <TargetFilename condition="contains all" name="technique_id=T1552.001,technique_name=Credentials In Files">\.oci\;config</TargetFilename>
+        <TargetFilename condition="contains all" name="technique_id=T1552.004,technique_name=Private Keys">\.oci\;.pem</TargetFilename>
+        <TargetFilename condition="is" name="technique_id=T1565.001,technique_name=Stored Data Manipulation">C:\Windows\System32\drivers\etc\hosts</TargetFilename>
+        <TargetFilename condition="is" name="Mission-important security configuration changes">C:\Windows\System32\inetsrv\config\applicationHost.config</TargetFilename>
+        <TargetFilename condition="is" name="Mission-important security configuration changes">C:\Windows\SysWOW64\inetsrv\config\applicationHost.config</TargetFilename>
+        <Rule groupRelation="and" name="Mission-important security configuration changes">
+          <TargetFilename condition="contains any">\inetpub\;\wwwroot\</TargetFilename>
+          <TargetFilename condition="end with">\web.config</TargetFilename>
+        </Rule>
+        <TargetFilename condition="end with" name="technique_id=T1176.002,technique_name=IDE Extensions">.vsix</TargetFilename>
+        <TargetFilename condition="contains all" name="technique_id=T1176.002,technique_name=IDE Extensions">\Users\;\.vscode\extensions\extensions.json</TargetFilename>
+        <TargetFilename condition="contains all" name="technique_id=T1176.002,technique_name=IDE Extensions">\Users\;\.vscode-insiders\extensions\extensions.json</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1176.002,technique_name=IDE Extensions">\.vscode\extensions.json</TargetFilename>
+        <TargetFilename condition="end with" name="technique_id=T1176.002,technique_name=IDE Extensions">\.vscode-insiders\extensions.json</TargetFilename>
+        <TargetFilename condition="contains" name="technique_id=T1555.004,technique_name=Windows Credential Manager">\Microsoft\Credentials\</TargetFilename>
+        <TargetFilename condition="contains" name="technique_id=T1555.004,technique_name=Windows Credential Manager">\Microsoft\Vault\</TargetFilename>
+        <TargetFilename condition="contains" name="technique_id=T1555.004,technique_name=Windows Credential Manager">\Microsoft\Protect\</TargetFilename>
+        <TargetFilename condition="begin with" name="technique_id=T1552.004,technique_name=Private Keys">C:\ProgramData\Microsoft\Crypto\</TargetFilename>
+        <TargetFilename condition="begin with" name="technique_id=T1552.004,technique_name=Private Keys">C:\Windows\System32\Microsoft\Protect\</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <RegistryEvent onmatch="exclude">
+        <!-- COMMENT: Filter out some frequent key accesses that seem to generate excess noise -->
+        <Rule groupRelation="and">
+          <Image condition="image">svchost.exe</Image>
+          <TargetObject condition="begin with">HKLM\System\CurrentControlSet\Services\Tcpip\Parameters\DNSRegisteredAdapters</TargetObject>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="image">svchost.exe</Image>
+          <TargetObject condition="begin with">HKLM\System\CurrentControlSet\Services\Tcpip\Parameters\Interfaces</TargetObject>
+        </Rule>
+        <!--Microsoft:MDE: Quite noisy, excluding is acceptable because injecting into MDE is hard due to PPL + ELAM-->
+        <Image condition="is">C:\Program Files\Windows Defender Advanced Threat Protection\MsSense.exe</Image>
+        <Image condition="is">C:\Program Files\Windows Defender Advanced Threat Protection\SenseCncProxy.exe</Image>
+        <Image condition="is">C:\Program Files\Windows Defender Advanced Threat Protection\SenseIR.exe</Image>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Program Files\Microsoft Monitoring Agent\Agent\HealthService.exe</Image>
+          <TargetObject condition="begin with">HKLM\System\CurrentControlSet\Services\HealthService\Parameters\Management Groups</TargetObject>
+        </Rule>
+        <!--COMMENT:    Taken from SwiftOnSecurity sysmonconfig, see notes below -->
+        <!--COMMENT:	Remove low-information noise. Often these hide a procress recreating an empty key and do not hide the values created subsequently.-->
+        <!--NOTE:	A lot of noise can be removed by excluding CreateKey events, which are largely innocuous-->
+        <TargetObject condition="contains">\{CAFEEFAC-</TargetObject>
+        <EventType condition="is">CreateKey</EventType>
+        <TargetObject condition="begin with">HKLM\COMPONENTS</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="end with" name="technique_id=T1112,technique_name=Modify Registry">\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AeDebug\Debugger</TargetObject>
+        <TargetObject condition="end with" name="technique_id=T1112,technique_name=Modify Registry">\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\AeDebug\Debugger</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1685,technique_name=Disable or Modify Tools">\SOFTWARE\Microsoft\AMSI\Providers\</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1685,technique_name=Disable or Modify Tools">\SOFTWARE\WOW6432Node\Microsoft\AMSI\Providers\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1490,technique_name=Inhibit System Recovery">HKLM\BCD00000000\Objects\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1553.006,technique_name=Code Signing Policy Modification">HKLM\SOFTWARE\Policies\Microsoft\Windows\Safer\CodeIdentifiers\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1553.006,technique_name=Code Signing Policy Modification">HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1685,technique_name=Disable or Modify Tools">HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1553.006,technique_name=Code Signing Policy Modification">HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log">HKLM\SYSTEM\CurrentControlSet\Services\EventLog\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log">HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log">HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Publishers\</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1112,technique_name=Modify Registry">\Microsoft\Windows\CurrentVersion\Explorer\SharedTaskScheduler</TargetObject>
+        <TargetObject condition="contains all" name="technique_id=T1112,technique_name=Modify Registry">\Microsoft\Windows\CurrentVersion\Explorer\AppKey\;\ShellExecute</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1112,technique_name=Modify Registry">\Microsoft\Windows\CurrentVersion\Explorer\ShellIconOverlayIdentifiers</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1112,technique_name=Modify Registry">\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\ShellServiceObjects</TargetObject>
+        <TargetObject condition="end with" name="technique_id=T1112,technique_name=Modify Registry">\Microsoft\Windows NT\CurrentVersion\Windows\IconServiceLib</TargetObject>
+        <TargetObject condition="end with" name="technique_id=T1547.002,technique_name=Authentication Package">\SYSTEM\CurrentControlSet\Control\Lsa\Authentication Packages</TargetObject>
+        <TargetObject condition="end with" name="technique_id=T1547.005,technique_name=Security Support Provider">\SYSTEM\CurrentControlSet\Control\Lsa\Security Packages</TargetObject>
+        <TargetObject condition="end with" name="technique_id=T1547.005,technique_name=Security Support Provider">\SYSTEM\CurrentControlSet\Control\Lsa\OSConfig\Security Packages</TargetObject>
+        <TargetObject condition="end with" name="technique_id=T1556.002,technique_name=Password Filter DLL">\SYSTEM\CurrentControlSet\Control\Lsa\Notification Packages</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1685,technique_name=Disable or Modify Tools">\Control\WMI\Autologger\SenseAuditLogger\</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1685,technique_name=Disable or Modify Tools">\Control\WMI\Autologger\SenseEventLog\</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1685,technique_name=Disable or Modify Tools">\Control\WMI\Autologger\DefenderApiLogger\</TargetObject>
+        <TargetObject condition="contains" name="technique_id=T1685,technique_name=Disable or Modify Tools">\Control\WMI\Autologger\DefenderAuditLogger\</TargetObject>
+        <TargetObject condition="end with" name="technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log">\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit\ProcessCreationIncludeCmdLine_Enabled</TargetObject>
+        <TargetObject condition="end with" name="Proxy configuration changes">\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ProxyEnable</TargetObject>
+        <TargetObject condition="end with" name="Proxy configuration changes">\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ProxyServer</TargetObject>
+        <TargetObject condition="end with" name="Proxy configuration changes">\Software\Microsoft\Windows\CurrentVersion\Internet Settings\AutoConfigURL</TargetObject>
+        <TargetObject condition="end with" name="Proxy configuration changes">\Software\Microsoft\Windows\CurrentVersion\Internet Settings\AutoDetect</TargetObject>
+        <TargetObject condition="end with" name="Proxy configuration changes">\Software\Policies\Microsoft\Windows\CurrentVersion\Internet Settings\ProxySettingsPerUser</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1003.002,technique_name=Security Account Manager">HKLM\SAM\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1003.004,technique_name=LSA Secrets">HKLM\SECURITY\Policy\Secrets\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1003.004,technique_name=LSA Secrets">HKLM\SECURITY\SAM\</TargetObject>
+        <TargetObject condition="begin with" name="technique_id=T1112,technique_name=Modify Registry">HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\TelemetryController</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileCreateStreamHash onmatch="include">
+        <TargetFilename condition="contains">Temp\7z</TargetFilename>
+        <!--7zip extractions-->
+        <TargetFilename condition="end with">.bat</TargetFilename>
+        <!--Batch scripting-->
+        <TargetFilename condition="end with">.cmd</TargetFilename>
+        <!--Batch scripting | Credit @ion-storm -->
+        <TargetFilename condition="end with" name="technique_id=T1003.001,technique_name=LSASS Memory">Temp\debug.bin</TargetFilename>
+        <!--Bin files https://github.com/GhostPack/SafetyKatz creates debug.bin in a temp folder-->
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <!--COMMENT:	Any files created with an NTFS Alternate Data Stream which match these rules will be hashed and logged.
+				[ https://blogs.technet.microsoft.com/askcore/2013/03/24/alternate-data-streams-in-ntfs/ ]
+				ADS's are used by browsers and email clients to mark files as originating from the Internet or other foreign sources.
+				[ https://textslashplain.com/2016/04/04/downloads-and-the-mark-of-the-web/ ] -->
+        <TargetFilename condition="end with">.hta</TargetFilename>
+        <!--Mitre T1218.005-->
+        <!--Scripting-->
+        <Rule groupRelation="and" name="technique_id=T1189,technique_name=Drive-by Compromise">
+          <!--https://twitter.com/SecurityJosh-->
+          <TargetFilename condition="end with">:Zone.Identifier</TargetFilename>
+          <Contents condition="contains any">blob:;about:internet</Contents>
+        </Rule>
+        <TargetFilename condition="end with">.lnk</TargetFilename>
+        <!--Shortcut file | Credit @ion-storm -->
+        <TargetFilename condition="contains">Content.Outlook</TargetFilename>
+        <!--Microsoft:Outlook: Attachments-->
+        <!--PRIVACY WARNING-->
+        <TargetFilename condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">.ps1</TargetFilename>
+        <!--Powershell-->
+        <TargetFilename condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">.ps2</TargetFilename>
+        <!--Powershell-->
+        <TargetFilename condition="end with">.reg</TargetFilename>
+        <!--Registry File-->
+        <TargetFilename condition="contains">Downloads</TargetFilename>
+        <!--Downloaded files. Does not include "Run" files in IE-->
+        <TargetFilename condition="contains">AppData</TargetFilename>
+        <TargetFilename condition="contains">Temp</TargetFilename>
+        <TargetFilename condition="contains">ProgramData</TargetFilename>
+        <TargetFilename condition="contains">Users</TargetFilename>
+        <TargetFilename condition="end with">.vb</TargetFilename>
+        <!--VisualBasicScripting files-->
+        <TargetFilename condition="end with">.vbe</TargetFilename>
+        <!--VisualBasicScripting files-->
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+        <!--VisualBasicScripting files-->
+      </FileCreateStreamHash>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <PipeEvent onmatch="include">
+        <PipeName condition="begin with">\demon_pipe</PipeName>
+      </PipeEvent>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <WmiEvent onmatch="exclude">
+        <!-- COMMENT:   Sysmon already performs some filtering on WMI events - it only logs ActiveScript and CommandLine consumers, since Attackers abuse those -->
+        <!-- COMMENT:   The recommendation is to log everything for WMI: https://github.com/trustedsec/SysmonCommunityGuide/blob/master/chapters/WMI-events.md -->
+      </WmiEvent>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <WmiEvent onmatch="include">
+        <Operation condition="is" name="technique_id=T1546.003,technique_name=Windows Management Instrumentation Event Subscription">Created</Operation>
+      </WmiEvent>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ProcessCreate onmatch="exclude">
+        <Image condition="begin with">C:\program files (x86)\desktopcentral_agent\bin\</Image>
+        <Image condition="begin with">C:\program files\desktopcentral_server\bin\</Image>
+      </ProcessCreate>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ProcessCreate onmatch="include">
+        <Image condition="image" name="AI tooling: Google Antigravity IDE">Antigravity IDE.exe</Image>
+        <Image condition="image" name="AI tooling: Google Antigravity">Antigravity.exe</Image>
+        <Image condition="image" name="AI tooling: OpenAI ChatGPT">ChatGPT.exe</Image>
+        <Image condition="image" name="AI tooling: Anthropic Claude or Claude Code">claude.exe</Image>
+        <Image condition="image" name="AI tooling: OpenAI Codex">codex.exe</Image>
+        <Image condition="image" name="AI tooling: Microsoft or GitHub Copilot">copilot.exe</Image>
+        <Image condition="image" name="AI tooling: Cursor">Cursor.exe</Image>
+        <Image condition="image" name="AI tooling: Ollama">ollama.exe</Image>
+        <Image condition="image" name="AI tooling: Poe">Poe.exe</Image>
+        <Image condition="contains all" name="AI tooling: GitHub Copilot desktop">\GitHub Copilot\;github.exe</Image>
+        <Image condition="image" name="AI agent: OpenClaw">openclaw.exe</Image>
+        <Image condition="image" name="AI agent: OpenClaw legacy Clawdbot">clawdbot.exe</Image>
+        <Image condition="image" name="AI agent: OpenClaw legacy Moltbot">moltbot.exe</Image>
+        <Image condition="image" name="AI agent: Hermes Agent">hermes.exe</Image>
+        <Image condition="image" name="AI agent: OpenCode">opencode.exe</Image>
+        <Image condition="image" name="AI agent: OpenCode Desktop">opencode-desktop.exe</Image>
+        <Image condition="image" name="AI agent: Aider">aider.exe</Image>
+        <Image condition="image" name="AI agent: goose">goose.exe</Image>
+        <Image condition="image" name="AI agent: Gemini CLI">gemini.exe</Image>
+        <Image condition="image" name="AI agent: Qwen Code">qwen.exe</Image>
+        <Image condition="image" name="AI agent: Kiro IDE">Kiro.exe</Image>
+        <Image condition="image" name="AI agent: Kiro CLI">kiro-cli.exe</Image>
+        <Image condition="image" name="AI agent: Windsurf">Windsurf.exe</Image>
+        <Image condition="image" name="AI agent: Trae">Trae.exe</Image>
+        <Image condition="image" name="AI agent: Open Interpreter">interpreter.exe</Image>
+        <Image condition="image" name="AI agent: OpenHands">openhands.exe</Image>
+        <Image condition="image" name="AI agent: CrewAI">crewai.exe</Image>
+        <!-- Windows executable names: https://app.factory.ai/cli/windows and https://github.com/Kilo-Org/kilocode/blob/main/packages/opencode/bin/kilo -->
+        <Image condition="image" name="AI agent: Factory Droid">droid.exe</Image>
+        <Image condition="image" name="AI agent: Kilo Code">kilo.exe</Image>
+        <!-- npm-installed agents run under node.exe; match package directories with either path separator. -->
+        <!-- https://docs.continue.dev/cli/quickstart -->
+        <Rule groupRelation="and" name="AI agent: Continue CLI">
+          <Image condition="image">node.exe</Image>
+          <CommandLine condition="contains any">\node_modules\@continuedev\cli\;/node_modules/@continuedev/cli/</CommandLine>
+        </Rule>
+        <!-- https://docs.augmentcode.com/cli/overview -->
+        <Rule groupRelation="and" name="AI agent: Augment Auggie">
+          <Image condition="image">node.exe</Image>
+          <CommandLine condition="contains any">\node_modules\@augmentcode\auggie\;/node_modules/@augmentcode/auggie/</CommandLine>
+        </Rule>
+        <!-- https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent -->
+        <Rule groupRelation="and" name="AI agent: Pi coding agent">
+          <Image condition="image">node.exe</Image>
+          <CommandLine condition="contains any">\node_modules\@earendil-works\pi-coding-agent\;/node_modules/@earendil-works/pi-coding-agent/;\node_modules\@mariozechner\pi-coding-agent\;/node_modules/@mariozechner/pi-coding-agent/</CommandLine>
+        </Rule>
+        <!-- https://github.com/google-gemini/gemini-cli/blob/main/packages/cli/package.json -->
+        <Rule groupRelation="and" name="AI agent: Gemini CLI via Node.js">
+          <Image condition="image">node.exe</Image>
+          <CommandLine condition="contains any">\node_modules\@google\gemini-cli\;/node_modules/@google/gemini-cli/</CommandLine>
+        </Rule>
+        <!-- https://github.com/QwenLM/qwen-code/blob/main/packages/cli/package.json -->
+        <Rule groupRelation="and" name="AI agent: Qwen Code via Node.js">
+          <Image condition="image">node.exe</Image>
+          <CommandLine condition="contains any">\node_modules\@qwen-code\qwen-code\;/node_modules/@qwen-code/qwen-code/</CommandLine>
+        </Rule>
+        <!-- Container launches visible from the Windows Docker CLI. -->
+        <Rule groupRelation="and" name="AI agent: containerized OpenClaw or OpenHands">
+          <Image condition="image">docker.exe</Image>
+          <CommandLine condition="contains any">ghcr.io/openclaw/openclaw;openclaw/openclaw;docker.openhands.dev/openhands/openhands;ghcr.io/openhands/agent-server</CommandLine>
+        </Rule>
+        <!-- Include All -->
+        <OriginalFileName condition="contains">\</OriginalFileName>
+        <Rule groupRelation="and" name="technique_id=T1176.001,technique_name=Browser Extensions">
+          <Image condition="image">chrome.exe</Image>
+          <CommandLine condition="contains any">--load-extension;--disable-extensions-except</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1176.001,technique_name=Browser Extensions">
+          <Image condition="image">msedge.exe</Image>
+          <CommandLine condition="contains any">--load-extension;--disable-extensions-except</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685.005,technique_name=Clear Windows Event Logs">
+          <OriginalFileName condition="is">wevtutil.exe</OriginalFileName>
+          <CommandLine condition="contains any"> cl ;clear-log</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685.005,technique_name=Clear Windows Event Logs">
+          <Image condition="image">powershell.exe</Image>
+          <CommandLine condition="contains">Clear-EventLog</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685.005,technique_name=Clear Windows Event Logs">
+          <Image condition="image">pwsh.exe</Image>
+          <CommandLine condition="contains">Clear-EventLog</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log">
+          <OriginalFileName condition="is">auditpol.exe</OriginalFileName>
+          <CommandLine condition="contains">/clear</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log">
+          <OriginalFileName condition="is">auditpol.exe</OriginalFileName>
+          <CommandLine condition="contains">/set</CommandLine>
+          <CommandLine condition="contains any">success:disable;failure:disable</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685.001,technique_name=Disable or Modify Windows Event Log">
+          <OriginalFileName condition="is">wevtutil.exe</OriginalFileName>
+          <CommandLine condition="contains"> sl </CommandLine>
+          <CommandLine condition="contains">/e:false</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685,technique_name=Disable or Modify Tools">
+          <OriginalFileName condition="is">netsh.exe</OriginalFileName>
+          <CommandLine condition="contains all">advfirewall;state;off</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685,technique_name=Disable or Modify Tools">
+          <CommandLine condition="contains">Set-NetFirewallProfile</CommandLine>
+          <CommandLine condition="contains all">Enabled;False</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685,technique_name=Disable or Modify Tools">
+          <OriginalFileName condition="is any">sc.exe;net.exe;net1.exe</OriginalFileName>
+          <CommandLine condition="contains all">stop;MpsSvc</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1098.007,technique_name=Additional Local or Domain Groups">
+          <OriginalFileName condition="is any">net.exe;net1.exe</OriginalFileName>
+          <CommandLine condition="contains any"> localgroup ; group </CommandLine>
+          <CommandLine condition="contains">/add</CommandLine>
+        </Rule>
+        <CommandLine condition="contains any" name="technique_id=T1098.007,technique_name=Additional Local or Domain Groups">Add-LocalGroupMember;Add-ADGroupMember</CommandLine>
+        <Rule groupRelation="and" name="technique_id=T1098.007,technique_name=Additional Local or Domain Groups">
+          <OriginalFileName condition="is">dsmod.exe</OriginalFileName>
+          <CommandLine condition="contains all">group;-addmbr</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1136.001,technique_name=Local Account">
+          <OriginalFileName condition="is any">net.exe;net1.exe</OriginalFileName>
+          <CommandLine condition="contains"> user </CommandLine>
+          <CommandLine condition="contains">/add</CommandLine>
+        </Rule>
+        <CommandLine condition="contains" name="technique_id=T1136.001,technique_name=Local Account">New-LocalUser</CommandLine>
+        <Rule groupRelation="and" name="technique_id=T1136.001,technique_name=Local Account">
+          <OriginalFileName condition="is">wmic.exe</OriginalFileName>
+          <CommandLine condition="contains all">useraccount;call;create</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1003.001,technique_name=LSASS Memory">
+          <OriginalFileName condition="is">rundll32.exe</OriginalFileName>
+          <CommandLine condition="contains all">comsvcs.dll;MiniDump</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1003.002,technique_name=Security Account Manager">
+          <OriginalFileName condition="is">reg.exe</OriginalFileName>
+          <CommandLine condition="contains any"> save ; export </CommandLine>
+          <CommandLine condition="contains any">HKLM\SAM;HKEY_LOCAL_MACHINE\SAM</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1003.004,technique_name=LSA Secrets">
+          <OriginalFileName condition="is">reg.exe</OriginalFileName>
+          <CommandLine condition="contains any"> save ; export </CommandLine>
+          <CommandLine condition="contains any">HKLM\SECURITY;HKEY_LOCAL_MACHINE\SECURITY</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1003,technique_name=OS Credential Dumping">
+          <OriginalFileName condition="is">reg.exe</OriginalFileName>
+          <CommandLine condition="contains any"> save ; export </CommandLine>
+          <CommandLine condition="contains any">HKLM\SYSTEM;HKEY_LOCAL_MACHINE\SYSTEM</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1053.005,technique_name=Scheduled Task">
+          <OriginalFileName condition="is">schtasks.exe</OriginalFileName>
+          <CommandLine condition="contains any">/create;/change</CommandLine>
+        </Rule>
+        <CommandLine condition="contains any" name="technique_id=T1053.005,technique_name=Scheduled Task">Register-ScheduledTask;Set-ScheduledTask</CommandLine>
+        <Rule groupRelation="and" name="technique_id=T1543.003,technique_name=Windows Service">
+          <OriginalFileName condition="is">sc.exe</OriginalFileName>
+          <CommandLine condition="contains"> create </CommandLine>
+        </Rule>
+        <CommandLine condition="contains" name="technique_id=T1543.003,technique_name=Windows Service">New-Service</CommandLine>
+        <Rule groupRelation="and" name="technique_id=T1543.003,technique_name=Windows Service">
+          <OriginalFileName condition="is">wmic.exe</OriginalFileName>
+          <CommandLine condition="contains all">service;call;create</CommandLine>
+        </Rule>
+        <!-- COMMENT: T1059 Section - Command and Scripting Interpreter -->
+        <Rule groupRelation="or" name="Windows Command Shell">
+          <OriginalFileName condition="is" name="technique_id=T1059.003,technique_name=Windows Command Shell">cmd.exe</OriginalFileName>
+          <Image condition="image" name="technique_id=T1059.003,technique_name=Windows Command Shell">cmd.exe</Image>
+        </Rule>
+        <Rule groupRelation="or" name="PowerShell">
+          <OriginalFileName condition="image" name="technique_id=T1059.001,technique_name=PowerShell">powershell.exe</OriginalFileName>
+          <OriginalFileName condition="image" name="technique_id=T1059.001,technique_name=PowerShell">powershell_ise.exe</OriginalFileName>
+          <OriginalFileName condition="contains" name="technique_id=T1059.001,technique_name=PowerShell">Sqlps.exe</OriginalFileName>
+          <CommandLine condition="contains" name="technique_id=T1059.001,technique_name=PowerShell">pester</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1218,technique_name=System Binary Proxy Execution">
+          <OriginalFileName condition="is">ATBroker.exe</OriginalFileName>
+          <CommandLine condition="contains">start</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685,technique_name=Disable or Modify Tools">
+          <OriginalFileName condition="contains">Sysmon</OriginalFileName>
+          <CommandLine condition="contains any"> -u; /u; -c; /c</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1176.002,technique_name=IDE Extensions">
+          <Image condition="image">Code.exe</Image>
+          <CommandLine condition="contains any">--install-extension;--update-extensions;--extensions-dir;--enable-proposed-api</CommandLine>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1176.002,technique_name=IDE Extensions">
+          <Image condition="image">Code - Insiders.exe</Image>
+          <CommandLine condition="contains any">--install-extension;--update-extensions;--extensions-dir;--enable-proposed-api</CommandLine>
+        </Rule>
+      </ProcessCreate>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <DnsQuery onmatch="exclude">
+        <QueryName condition="end with">.1rx.io</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.2mdn.net</QueryName>
+        <!--Ads: Google | Microsoft default exclusion-->
+        <QueryName condition="end with">.adadvisor.net</QueryName>
+        <!--Ads: Neustar [ https://better.fyi/trackers/adadvisor.net/ ] -->
+        <QueryName condition="end with">.adap.tv</QueryName>
+        <!--Ads:AOL | Microsoft default exclusion [ https://www.crunchbase.com/organization/adap-tv ] -->
+        <QueryName condition="end with">.addthis.com</QueryName>
+        <!--Ads:Oracle | Microsoft default exclusion [ https://en.wikipedia.org/wiki/AddThis ] -->
+        <QueryName condition="end with">.adform.net</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.adnxs.com</QueryName>
+        <!--Ads: AppNexus | Microsoft default exclusion-->
+        <QueryName condition="end with">.adroll.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.adrta.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.adsafeprotected.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.adsrvr.org</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.advertising.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.amazon-adsystem.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.amazon-adsystem.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.analytics.yahoo.com</QueryName>
+        <!--Ads:Yahoo-->
+        <QueryName condition="end with">.aol.com</QueryName>
+        <!--Ads | Microsoft default exclusion -->
+        <QueryName condition="end with">.betrad.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.bidswitch.net</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.casalemedia.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.chartbeat.net</QueryName>
+        <!--Ads | Microsoft default exclusion [ https://better.fyi/trackers/chartbeat.com/ ]-->
+        <QueryName condition="end with">.cnn.com</QueryName>
+        <!-- Microsoft default exclusion-->
+        <QueryName condition="end with">.convertro.com</QueryName>
+        <!--Ads:Verizon-->
+        <QueryName condition="end with">.criteo.com</QueryName>
+        <!--Ads [ https://better.fyi/trackers/criteo.com/ ] -->
+        <QueryName condition="end with">.criteo.net</QueryName>
+        <!--Ads [ https://better.fyi/trackers/criteo.com/ ] -->
+        <QueryName condition="end with">.crwdcntrl.net</QueryName>
+        <!--Ads: Lotame [ https://better.fyi/trackers/crwdcntrl.net/ ] -->
+        <QueryName condition="end with">.demdex.net</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.domdex.com</QueryName>
+        <QueryName condition="end with">.dotomi.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.doubleclick.net</QueryName>
+        <!--Ads:Conversant | Microsoft default exclusion [ https://www.crunchbase.com/organization/dotomi ] -->
+        <QueryName condition="end with">.doubleverify.com</QueryName>
+        <!--Ads: Google-->
+        <QueryName condition="end with">.emxdgt.com</QueryName>
+        <!--Ads: EMX-->
+        <QueryName condition="end with">.exelator.com</QueryName>
+        <!--Ads:Nielson Marketing Cloud-->
+        <QueryName condition="end with">.google-analytics.com</QueryName>
+        <!--Ads:Google | Microsoft default exclusion-->
+        <QueryName condition="end with">.googleadservices.com</QueryName>
+        <!--Google-->
+        <QueryName condition="end with">.googlesyndication.com</QueryName>
+        <!--Ads:Google, sometimes called during malicious ads, but not directly responsible | Microsoft default exclusion [ https://www.hackread.com/wp-content/uploads/2018/06/Bitdefender-Whitepaper-Zacinlo.pdf ]-->
+        <QueryName condition="end with">.googletagmanager.com</QueryName>
+        <!--Google-->
+        <QueryName condition="end with">.googlevideo.com</QueryName>
+        <!--Google | Microsoft default exclusion-->
+        <QueryName condition="end with">.gstatic.com</QueryName>
+        <!--Google | Microsoft default exclusion-->
+        <QueryName condition="end with">.gvt1.com</QueryName>
+        <!--Google-->
+        <QueryName condition="end with">.gvt2.com</QueryName>
+        <!--Google-->
+        <QueryName condition="end with">.ib-ibi.com</QueryName>
+        <!--Ads: Offerpath [ https://better.fyi/trackers/ib-ibi.com/ ] -->
+        <QueryName condition="end with">.jivox.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.mathtag.com</QueryName>
+        <!--Microsoft default exclusion-->
+        <QueryName condition="end with">.moatads.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.moatpixel.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.mookie1.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.myvisualiq.net</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.netmng.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.nexac.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.openx.net</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.optimizely.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.outbrain.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.pardot.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.phx.gbl</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.pinterest.com</QueryName>
+        <!--Pinerest-->
+        <QueryName condition="end with">.pubmatic.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.quantcount.com</QueryName>
+        <QueryName condition="end with">.quantserve.com</QueryName>
+        <QueryName condition="end with">.revsci.net</QueryName>
+        <!--Ads:Omniture | Microsoft default exclusion-->
+        <QueryName condition="end with">.rfihub.net</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.rlcdn.com</QueryName>
+        <!--Ads: Rapleaf [ https://better.fyi/trackers/rlcdn.com/ ] -->
+        <QueryName condition="end with">.rubiconproject.com</QueryName>
+        <!--Ads: Rubicon Project | Microsoft default exclusion [ https://better.fyi/trackers/rubiconproject.com/ ] -->
+        <QueryName condition="end with">.scdn.co</QueryName>
+        <!--Spotify-->
+        <QueryName condition="end with">.scorecardresearch.com</QueryName>
+        <!--Ads: Comscore | Microsoft default exclusion-->
+        <QueryName condition="end with">.serving-sys.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.sharethrough.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.simpli.fi</QueryName>
+        <QueryName condition="end with">.sitescout.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.smartadserver.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.snapads.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.spotxchange.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.taboola.com</QueryName>
+        <!--Ads:Taboola-->
+        <QueryName condition="end with">.taboola.map.fastly.net</QueryName>
+        <!--Ads:Taboola-->
+        <QueryName condition="end with">.tapad.com</QueryName>
+        <QueryName condition="end with">.tidaltv.com</QueryName>
+        <!--Ads: Videology [ https://better.fyi/trackers/tidaltv.com/ ] -->
+        <QueryName condition="end with">.trafficmanager.net</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.tremorhub.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.tribalfusion.com</QueryName>
+        <!--Ads: Exponential [ https://better.fyi/trackers/tribalfusion.com/ ] -->
+        <QueryName condition="end with">.turn.com</QueryName>
+        <!--Ads | Microsoft default exclusion [ https://better.fyi/trackers/turn.com/ ] -->
+        <QueryName condition="end with">.twimg.com</QueryName>
+        <!--Ads | Microsoft default exclusion-->
+        <QueryName condition="end with">.tynt.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="end with">.w55c.net</QueryName>
+        <!--Ads:dataxu-->
+        <QueryName condition="end with">.ytimg.com</QueryName>
+        <!--Google-->
+        <QueryName condition="end with">.zorosrv.com</QueryName>
+        <!--Ads:Taboola-->
+        <QueryName condition="is">1rx.io</QueryName>
+        <!--Ads-->
+        <QueryName condition="is">adservice.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">ampcid.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">clientservices.googleapis.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">googleadapis.l.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">imasdk.googleapis.com</QueryName>
+        <!--Google [ https://developers.google.com/interactive-media-ads/docs/sdks/html5/ ] -->
+        <QueryName condition="is">l.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">ml314.com</QueryName>
+        <!--Ads-->
+        <QueryName condition="is">mtalk.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">update.googleapis.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">www.googletagservices.com</QueryName>
+        <!--Google-->
+        <QueryName condition="end with">.mozaws.net</QueryName>
+        <!--Mozilla-->
+        <QueryName condition="end with">.mozilla.com</QueryName>
+        <!--Mozilla-->
+        <QueryName condition="end with">.mozilla.net</QueryName>
+        <!--Mozilla-->
+        <QueryName condition="end with">.mozilla.org</QueryName>
+        <!--Mozilla-->
+        <QueryName condition="is">clients1.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">clients2.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">clients3.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">clients4.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">clients5.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">clients6.google.com</QueryName>
+        <!--Google-->
+        <QueryName condition="is">safebrowsing.googleapis.com</QueryName>
+        <!--Google-->
+        <QueryName condition="end with">.akadns.net</QueryName>
+        <!--AkamaiCDN, extensively used by Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.netflix.com</QueryName>
+        <QueryName condition="end with">.aspnetcdn.com</QueryName>
+        <!--Microsoft [ https://docs.microsoft.com/en-us/aspnet/ajax/cdn/overview ]-->
+        <QueryName condition="is">ajax.googleapis.com</QueryName>
+        <QueryName condition="is">cdnjs.cloudflare.com</QueryName>
+        <!--Cloudflare: Hosts popular javascript libraries-->
+        <QueryName condition="is">fonts.googleapis.com</QueryName>
+        <!--Google fonts-->
+        <QueryName condition="end with">.typekit.net</QueryName>
+        <!--Adobe fonts-->
+        <QueryName condition="is">cdnjs.cloudflare.com</QueryName>
+        <QueryName condition="end with">.stackassets.com</QueryName>
+        <!--Stack Overflow-->
+        <QueryName condition="end with">.steamcontent.com</QueryName>
+        <QueryName condition="end with">.arpa.</QueryName>
+        <!--Design decision to not log reverse DNS lookups. You will need to decide.-->
+        <QueryName condition="end with">.arpa</QueryName>
+        <!--Design decision to not log reverse DNS lookups. You will need to decide.-->
+        <QueryName condition="end with">.msftncsi.com</QueryName>
+        <!--Microsoft proxy detection | Microsoft default exclusion-->
+        <QueryName condition="end with">.localmachine</QueryName>
+        <QueryName condition="is">localhost</QueryName>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\ProgramData\LogiShrd\LogiOptions\Software\Current\updater.exe</Image>
+          <QueryName condition="end with">.logitech.com</QueryName>
+        </Rule>
+        <Image condition="is">C:\Program Files\Windows Defender Advanced Threat Protection\MsSense.exe</Image>
+        <!--Generates a lot of redundant queries to the originial requestor-->
+        <QueryName condition="end with">-pushp.svc.ms</QueryName>
+        <!--Microsoft: Doesn't appear to host customer content or subdomains-->
+        <QueryName condition="end with">.b-msedge.net</QueryName>
+        <!--Microsoft: Doesn't appear to host customer content or subdomains-->
+        <QueryName condition="end with">.bing.com</QueryName>
+        <!-- Microsoft | Microsoft default exclusion -->
+        <QueryName condition="end with">.hotmail.com</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.live.com</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.live.net</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.s-microsoft.com</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="end with">.microsoft.com</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.microsoftonline.com</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.microsoftstore.com</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.ms-acdc.office.com</QueryName>
+        <!--Microsoft: Doesn't appear to host customer content or subdomains-->
+        <QueryName condition="end with">.msedge.net</QueryName>
+        <!--Microsoft: Doesn't appear to host customer content or subdomains-->
+        <QueryName condition="end with">.msn.com</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.msocdn.com</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="end with">.skype.com</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.skype.net</QueryName>
+        <!--Microsoft | Microsoft default exclusion-->
+        <QueryName condition="end with">.windows.com</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="end with">.windows.net.nsatc.net</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="end with">.windowsupdate.com</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="end with">.xboxlive.com</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="is">login.windows.net</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="is">outlook.office.com</QueryName>
+        <!--Outlook-->
+        <QueryName condition="is">statics.teams.cdn.office.net</QueryName>
+        <!--Teams-->
+        <QueryName condition="is">acdc-direct.office.com</QueryName>
+        <!--Microsoft-->
+        <QueryName condition="end with">.fp.measure.office.com</QueryName>
+        <!--Office-->
+        <QueryName condition="end with">office365.com</QueryName>
+        <QueryName condition="end with">.activedirectory.windowsazure.com</QueryName>
+        <!--Microsoft: AzureAD-->
+        <QueryName condition="end with">.aria.microsoft.com</QueryName>
+        <!--Microsoft: OneDrive/SharePoint-->
+        <QueryName condition="end with">.msauth.net</QueryName>
+        <QueryName condition="end with">.msftauth.net</QueryName>
+        <QueryName condition="end with">.opinsights.azure.com</QueryName>
+        <!--Microsoft: AzureAD/InTune client event monitoring-->
+        <QueryName condition="is">management.azure.com</QueryName>
+        <!--Microsoft: AzureAD/InTune-->
+        <QueryName condition="is">outlook.office365.com</QueryName>
+        <!--Microsoft: Protected by HSTS-->
+        <QueryName condition="is">portal.azure.com</QueryName>
+        <!--Microsoft: AzureAD/InTune-->
+        <QueryName condition="is">substrate.office.com</QueryName>
+        <!--Microsoft: Office-->
+        <QueryName condition="is">osi.office.net</QueryName>
+        <!--Microsoft: Office-->
+        <QueryName condition="end with">.digicert.com</QueryName>
+        <QueryName condition="end with">.globalsign.com</QueryName>
+        <QueryName condition="end with">.globalsign.net</QueryName>
+        <QueryName condition="is">msocsp.com</QueryName>
+        <!--Microsoft:OCSP-->
+        <QueryName condition="is">ocsp.msocsp.com</QueryName>
+        <!--Microsoft:OCSP-->
+        <QueryName condition="is">pki.goog</QueryName>
+        <QueryName condition="end with">.pki.goog</QueryName>
+        <QueryName condition="is">ocsp.godaddy.com</QueryName>
+        <QueryName condition="is">amazontrust.com</QueryName>
+        <QueryName condition="end with">.amazontrust.com</QueryName>
+        <QueryName condition="is">ocsp.sectigo.com</QueryName>
+        <QueryName condition="is">pki-goog.l.google.com</QueryName>
+        <QueryName condition="end with">.usertrust.com</QueryName>
+        <QueryName condition="is">ocsp.comodoca.com</QueryName>
+        <QueryName condition="is">ocsp.verisign.com</QueryName>
+        <QueryName condition="is">ocsp.entrust.net</QueryName>
+        <QueryName condition="end with">ocsp.identrust.com</QueryName>
+        <QueryName condition="is">status.rapidssl.com</QueryName>
+        <QueryName condition="is">status.thawte.com</QueryName>
+        <QueryName condition="is">ocsp.int-x3.letsencrypt.org</QueryName>
+        <QueryName condition="is">subca.ocsp-certum.com</QueryName>
+        <QueryName condition="is">cscasha2.ocsp-certum.com</QueryName>
+        <QueryName condition="is">crl.verisign.com</QueryName>
+        <Image condition="contains all">C:\Program Files\SentinelOne\Sentinel Agent;\SentinelAgent.exe</Image>
+        <QueryName condition="end with">.spotify.com</QueryName>
+        <!--Spotify-->
+        <QueryName condition="end with">.spotify.map.fastly.net</QueryName>
+        <!--Spotify-->
+        <Image condition="contains all">C:\Windows\SystemApps\Microsoft.Windows.Search;SearchApp.exe</Image>
+      </DnsQuery>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileDelete onmatch="include" />
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ClipboardChange onmatch="include"/>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ProcessTampering onmatch="exclude">
+        <Image condition="is">C:\Program Files\Mozilla Firefox\firefox.exe</Image>
+        <Image condition="is">C:\Program Files\Mozilla Firefox\updater.exe</Image>
+        <Image condition="is">C:\Program Files\Mozilla Firefox\default-browser-agent.exe</Image>
+        <Image condition="is">C:\Program Files\Mozilla Firefox\pingsender.exe</Image>
+        <Image condition="is">C:\Program Files\Git\cmd\git.exe</Image>
+        <Image condition="is">C:\Program Files\Git\mingw64\bin\git.exe</Image>
+        <Image condition="is">C:\Program Files\Git\mingw64\libexec\git-core\git.exe</Image>
+        <Image condition="is">C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe</Image>
+        <Rule groupRelation="and">
+          <Image condition="begin with">C:\Program Files (x86)\Microsoft\Edge\Application\</Image>
+          <Image condition="end with">\BHO\ie_to_edge_stub.exe</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="begin with">C:\Program Files (x86)\Microsoft\Edge\Application\</Image>
+          <Image condition="end with">\identity_helper.exe</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="begin with">C:\Program Files (x86)\Microsoft\EdgeUpdate\Install\</Image>
+          <Image condition="contains">\MicrosoftEdge_X64_</Image>
+        </Rule>
+        <Image condition="is">C:\Program Files (x86)\Symantec\Symantec Endpoint Protection Manager\bin\XDelta64\xdelta3.exe</Image>
+        <Image condition="contains">unknown process</Image>
+        <Image condition="is">C:\Program Files\Microsoft VS Code\Code.exe</Image>
+        <Image condition="is">C:\Windows\System32\wbem\WMIADAP.exe</Image>
+      </ProcessTampering>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileDeleteDetected onmatch="exclude">
+        <Image condition="contains all">C:\WindowsAzure\GuestAgent;\WindowsAzureGuestAgent.exe</Image>
+        <Image condition="contains all">C:\Packages\Plugins\Microsoft.Azure.Monitor.AzureMonitorWindowsAgent\;\AMAExtHealthMonitor.exe</Image>
+        <TargetFilename condition="begin with">C:\WindowsAzure\Logs\AggregateStatus\aggregatestatus</TargetFilename>
+        <TargetFilename condition="contains all">C:\Windows\Prefetch;.pf</TargetFilename>
+      </FileDeleteDetected>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileDeleteDetected onmatch="include">
+        <Rule groupRelation="and" name="technique_id=T1685.005,technique_name=Clear Windows Event Logs">
+          <TargetFilename condition="begin with">C:\Windows\System32\winevt\Logs\</TargetFilename>
+          <TargetFilename condition="end with">.evtx</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1685,technique_name=Disable or Modify Tools">
+          <TargetFilename condition="contains">\Microsoft\Windows Defender Advanced Threat Protection\</TargetFilename>
+          <Image condition="excludes any">\Windows Defender Advanced Threat Protection\;\Windows Defender\</Image>
+        </Rule>
+      </FileDeleteDetected>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileExecutableDetected onmatch="include">
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">chrome.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">msedge.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">firefox.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">iexplore.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">brave.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">opera.exe</Image>
+        <Image condition="contains" name="technique_id=T1546.008,technique_name=Accessibility Features">werfault.exe</Image>
+        <Image condition="image" name="technique_id=T1574.001,technique_name=DLL">odbcconf.exe</Image>
+        <!--Microsoft:Windows: allows for driver loads -->
+        <Image condition="image" name="technique_id=T1027.004,technique_name=Compile After Delivery">csc.exe</Image>
+        <Image condition="image" name="technique_id=T1543.003,technique_name=Windows Service">sc.exe</Image>
+        <Image condition="image" name="technique_id=T1489,technique_name=Service Stop">taskkill.exe</Image>
+        <Image condition="image" name="technique_id=T1074,technique_name=Data Staged">xcopy.exe</Image>
+        <Image condition="image" name="technique_id=T1074,technique_name=Data Staged">robocopy.exe</Image>
+        <Image condition="image" name="technique_id=T1560.001,technique_name=Archive via Utility">makecab.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">GfxDownloadWrapper.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">expand.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">curl.exe</Image>
+        <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">ftp.exe</Image>
+        <Image condition="image" name="technique_id=T1564.004,technique_name=NTFS File Attributes">extrac32.exe</Image>
+        <Image condition="contains any" name="technique_id=T1053.005,technique_name=Scheduled Task">schtasks.exe;sctasks.exe</Image>
+        <Image condition="contains any" name="technique_id=T1053.002,technique_name=At">at.exe;At.exe</Image>
+        <Image condition="image" name="technique_id=T1053,technique_name=Scheduled Task/Job">taskeng.exe</Image>
+        <Image condition="begin with" name="technique_id=T1047,technique_name=Windows Management Instrumentation">C:\WINDOWS\system32\wbem\scrcons.exe</Image>
+        <Image condition="image" name="technique_id=T1047,technique_name=Windows Management Instrumentation">wmiprvse.exe</Image>
+        <Image condition="image">wevtutil.exe</Image>
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">pcalua.exe</Image>
+        <!--Microsoft:Windows: Program Compatibility Assistant)-->
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">cscript.exe</Image>
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">wscript.exe</Image>
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">bash.exe</Image>
+        <!--Microsoft:Windows: bash on Windows, Linux subsystem-->
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">certutil.exe</Image>
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">winrs.exe</Image>
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">control.exe</Image>
+        <!-- https://twitter.com/rikvduijn/status/853251879320662017 -->
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">desktopimgdownldr.exe</Image>
+        <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">wsl.exe</Image>
+        <Image condition="image" name="technique_id=T1218.001,technique_name=Compiled HTML File">hh.exe</Image>
+        <!--Microsoft:Windows: HTML Helper-->
+        <Image condition="image" name="technique_id=T1218.004,technique_name=InstallUtil">installutil.exe</Image>
+        <Image condition="image" name="technique_id=T1218.005,technique_name=Mshta">mshta.exe</Image>
+        <Image condition="image" name="technique_id=T1218.005,technique_name=Mshta">mshta.exe</Image>
+        <Image condition="image" name="technique_id=T1218.010,technique_name=Regsvr32">regsvr32.exe</Image>
+        <!--Mitre T1218.010-->
+        <!--Mitre T1085-->
+        <!--Microsoft:Windows: [ https://subt0x10.blogspot.com/2016/04/bypass-application-whitelisting-script.html ] -->
+        <Image condition="contains" name="technique_id=T1218.011,technique_name=Rundll32">rundll32.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">InfDefaultInstall.EXE</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">extexport.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">msconfig.EXE</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">msiexec.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">odbcconf.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">PresentationHost.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">rasdlui.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">RegisterCimProvider2.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">RegisterCimProvider.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">ScriptRunner.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">verclsid.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">wab.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">wab.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">wsreset.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">Appvlp.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">csi.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">devtoolslauncher.exe</Image>
+        <Image condition="contains" name="technique_id=T1218,technique_name=System Binary Proxy Execution">Scriptrunner.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">tttracer.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">msdt.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">rasautou.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">Register-cimprovider.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">diskshadow.exe</Image>
+        <!--This only applies to versions of Windows Server-->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">replace.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">jjs.exe</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">appcmd.exe</Image>
+        <Image condition="contains" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">vbc.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">csc.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">dfsvc.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">mftrace.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">dxcap.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">ilasm.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">jsc.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">vbc.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">Microsoft.Workflow.Compiler.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">vsjitdebugger.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">tracker.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">te.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">rcsi.exe</Image>
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">Microsoft.Workflow.Compiler.exe</Image>
+        <!--https://lolbas-project.github.io/lolbas/Binaries/Microsoft.Workflow.Compiler/-->
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">jsc.exe</Image>
+        <!-- https://lolbas-project.github.io/lolbas/Binaries/Jsc/ -->
+        <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">MSBuild.exe</Image>
+        <Image condition="image" name="technique_id=T1137,technique_name=Office Application Startup">excel.exe</Image>
+        <Image condition="image" name="technique_id=T1137,technique_name=Office Application Startup">winword.exe</Image>
+        <Image condition="image" name="technique_id=T1137,technique_name=Office Application Startup">powerpnt.exe</Image>
+        <Image condition="image" name="technique_id=T1137,technique_name=Office Application Startup">outlook.exe</Image>
+        <Image condition="image" name="technique_id=T1137,technique_name=Office Application Startup">msaccess.exe</Image>
+        <Image condition="image" name="technique_id=T1137,technique_name=Office Application Startup">mspub.exe</Image>
+        <TargetFilename condition="begin with">C:\Program Files\Qualys\QualysAgent</TargetFilename>
+        <!--Writable for all users-->
+        <Image condition="image" name="technique_id=T1059.003,technique_name=Windows Command Shell">cmd.exe</Image>
+        <Image condition="image" name="technique_id=T1059.001,technique_name=PowerShell">powershell.exe</Image>
+        <Image condition="image" name="technique_id=T1059.001,technique_name=PowerShell">pwsh.exe</Image>
+        <Image condition="image" name="technique_id=T1059.001,technique_name=PowerShell">powershell_ise.exe</Image>
+        <Image condition="contains" name="technique_id=T1059.001,technique_name=PowerShell">Sqlps.exe</Image>
+        <TargetFilename condition="contains">\Downloads\</TargetFilename>
+        <!--User Download folder-->
+        <TargetFilename condition="contains">\Appdata\Local\Temp\</TargetFilename>
+        <!--User Temp folder-->
+        <TargetFilename condition="contains">\Appdata\Local\Microsoft\Windows\INetCache\Content.Outlook\</TargetFilename>
+        <!--Microsoft Outlook Temp folder-->
+        <TargetFilename condition="contains all" name="technique_id=T1176.002,technique_name=IDE Extensions">\Users\;\.vscode\extensions\</TargetFilename>
+        <TargetFilename condition="contains all" name="technique_id=T1176.002,technique_name=IDE Extensions">\Users\;\.vscode-insiders\extensions\</TargetFilename>
+        <TargetFilename condition="contains" name="technique_id=T1176.002,technique_name=IDE Extensions">\Microsoft VS Code\bootstrap\extensions\</TargetFilename>
+        <Image condition="image" name="technique_id=T1021.006,technique_name=Windows Remote Management">wsmprovhost.exe</Image>
+        <Image condition="image" name="technique_id=T1021.006,technique_name=Windows Remote Management">winrshost.exe</Image>
+        <Image condition="image" name="technique_id=T1021.006,technique_name=Windows Remote Management">winrm.cmd</Image>
+        <TargetFilename condition="begin with">C:\ProgramData\Intel</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\Mozilla</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\chocolatey\</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\Microsoft\DeviceSync</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\Microsoft\PlayReady</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\Microsoft\User Account Pictures</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\Microsoft\Office\Heartbeat</TargetFilename>
+        <TargetFilename condition="begin with">C:\ProgramData\Microsoft\Windows\WER</TargetFilename>
+        <TargetFilename condition="begin with">C:\Users\All Users\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\Tasks</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\tracing</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\System32\Tasks</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\System32\spool\drivers\color</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\SysWOW64\Tasks</TargetFilename>
+      </FileExecutableDetected>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileCreateTime onmatch="exclude">
+        <TargetFilename condition="contains">\NVIDIA\NvBackend\ApplicationOntology\</TargetFilename>
+        <!--NVIDIA GeForce Experience Application Ontology, 1000's of events in user profile-->
+      </FileCreateTime>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <FileCreateTime onmatch="include">
+        <TargetFilename condition="end with" name="technique_id=T1070.006,technique_name=Timestomp">.exe</TargetFilename>
+        <!--Look for backdated executables anywhere-->
+        <Image condition="begin with" name="technique_id=T1070.006,technique_name=Timestomp">\Device\HarddiskVolumeShadowCopy</Image>
+        <!--Nothing should be written here | Credit: @SBousseaden [ https://twitter.com/SBousseaden/status/1133030955407630336 ] -->
+      </FileCreateTime>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <NetworkConnect onmatch="exclude">
+        <Image condition="end with">AppData\Roaming\Dropbox\bin\Dropbox.exe</Image>
+        <!--Dropbox-->
+        <Image condition="end with">winlogbeat.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="end with">packetbeat.exe</Image>
+        <Image condition="is">C:\Program Files\ESET\ESET Nod32 Antivirus\ekrn.exe</Image>
+        <!--Credit d4ph1l -->
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\lsass.exe</Image>
+          <DestinationPort condition="is">88</DestinationPort>
+          <!--Kerberos protocol-->
+        </Rule>
+        <Image condition="image">OneDrive.exe</Image>
+        <!--Microsoft:OneDrive-->
+        <Image condition="image">OneDriveStandaloneUpdater.exe</Image>
+        <!--Microsoft:OneDrive-->
+        <Image condition="end with">ownCloud\owncloud.exe</Image>
+        <!--Owncloud-->
+        <Image condition="is">C:\Program Files\Palo Alto Networks\Traps\cyserver.exe</Image>
+        <!--Credit d4ph1l -->
+        <Rule groupRelation="and" name="Exclude_UDP">
+          <Protocol condition="is">udp</Protocol>
+          <DestinationPort condition="is">3389</DestinationPort>
+        </Rule>
+        <Image condition="is">C:\Program Files (x86)\Sophos\Sophos Anti-Virus\Web Intelligence\swi_service.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="is">C:\Program Files (x86)\Sophos\AutoUpdate\ALsvc.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="is">C:\Program Files (x86)\Sophos\Remote Management System\RouterNT.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="is">C:\Program Files (x86)\Sophos\Sophos Anti-Virus\Web Control\swc_service.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="is">C:\Program Files (x86)\Sophos\Sophos Anti-Virus\Web Intelligence\swi_service.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="is">C:\Program Files\Sophos\Sophos Network Threat Protection\bin\SntpService.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="end with">AppData\Roaming\Spotify\Spotify.exe</Image>
+        <!--Spotify-->
+        <Image condition="end with">AppData\Local\SynologyDrive\SynologyDrive.app\bin\cloud-drive-ui.exe</Image>
+        <!--SynologyDrive-->
+        <Image condition="end with">AppData\Local\SynologyDrive\SynologyDrive.app\bin\cloud-drive-daemon.exe</Image>
+        <!--SynologyDrive-->
+        <Image condition="is">C:\Program files (x86)\Trend Micro\OfficeScan Client\tmlisten.exe</Image>
+        <!--Credit d4ph1l -->
+        <Image condition="is">C:\Program Files (x86)\Trend Micro\BM\TMBMSRV.exe</Image>
+        <!--Credit d4ph1l -->
+        <!--SECTION: Microsoft-->
+        <DestinationHostname condition="end with">.windowsupdate.microsoft.com</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+        <DestinationHostname condition="end with">.windowsupdate.com</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+        <DestinationHostname condition="end with">wustat.windows.com</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+        <DestinationHostname condition="end with">go.microsoft.com</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+        <DestinationHostname condition="end with">.update.microsoft.com</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+        <DestinationHostname condition="end with">download.microsoft.com</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+        <DestinationHostname condition="end with">microsoft.com.akadns.net</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+        <DestinationHostname condition="end with">microsoft.com.nsatc.net</DestinationHostname>
+        <!--Microsoft:Update delivery-->
+      </NetworkConnect>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <NetworkConnect onmatch="include">
+        <!--3rd Party Remote Management tools-->
+        <Image condition="image" name="technique_id=T1021,technique_name=Remote Services">vnc.exe</Image>
+        <!-- VNC client | Credit @Cyb3rOps -->
+        <Image condition="image" name="technique_id=T1021,technique_name=Remote Services">vncviewer.exe</Image>
+        <!-- VNC client | Credit @Cyb3rOps -->
+        <Image condition="image" name="technique_id=T1021,technique_name=Remote Services">vncservice.exe</Image>
+        <!-- VNC server | Credit @Cyb3rOps -->
+        <Image condition="image" name="technique_id=T1569.002,technique_name=Service Execution">winexesvc.exe</Image>
+        <!-- Winexe service executable | Credit @Cyb3rOps -->
+        <Image condition="image" name="technique_id=T1197,technique_name=BITS Jobs">bitsadmin.exe</Image>
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">4444</DestinationPort>
+        <!--Metasploit-based reverse shells-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">31337</DestinationPort>
+        <!--Back Orifice, BO2K-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">6667</DestinationPort>
+        <!--IRC-based botnets-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">5555</DestinationPort>
+        <!--Satori, ADB.Miner-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">5353</DestinationPort>
+        <!--DNSMessenger-->
+        <!--Critical HP services-->
+        <Image condition="image" name="technique_id=T1021,technique_name=Remote Services">omniinet.exe</Image>
+        <!-- HP Data Protector https://www.cvedetails.com/vulnerability-list/vendor_id-10/product_id-20499/HP-Data-Protector.html | Credit @Cyb3rOps -->
+        <Image condition="image" name="technique_id=T1021,technique_name=Remote Services">hpsmhd.exe</Image>
+        <!-- HP System Management Homepage https://www.cvedetails.com/vulnerability-list/vendor_id-10/product_id-7244/HP-System-Management-Homepage.html | Credit @Cyb3rOps -->
+        <Image condition="begin with" name="technique_id=T1102,technique_name=Web Service">C:\Program Files\Microsoft\HybridConnectionManager</Image>
+        <!--https://twitter.com/_dirkjan/status/1381591080207015936-->
+        <!-- Native Windows tools - Living off the land -->
+        <!-- Research needed on how many of these tools are capable of making a network connection - see ipconfig.exe -->
+        <Rule groupRelation="or" name="Unusual Connection">
+          <Image condition="image">dllhost.exe</Image>
+          <Image condition="image">hh.exe</Image>
+          <!--Microsoft:Windows: HTML Helper-->
+          <Image condition="image">klist.exe</Image>
+          <!--Microsoft:Windows: show cached kerberos tickets -->
+          <Image condition="image">schtasks.exe</Image>
+          <!--Microsoft:Windows: Command and Scripting Interpreter to local and remote tasks -->
+          <Image condition="image">taskkill.exe</Image>
+          <!--Microsoft:Windows: Kill processes, has remote ability -->
+          <Image condition="image" name="technique_id=T1218.005,technique_name=Mshta">mshta.exe</Image>
+          <Image condition="image" name="technique_id=T1218.010,technique_name=Regsvr32">regsvr32.exe</Image>
+          <!--Mitre T1218.010-->
+          <!--Mitre T1218.011-->
+          <!--Microsoft:Windows: [ https://subt0x10.blogspot.com/2016/04/bypass-application-whitelisting-script.html ] -->
+          <Image condition="image" name="technique_id=T1518.001,technique_name=Security Software Discovery">netsh.exe</Image>
+          <!--Mitre T1016-->
+          <!--Mitre T1546.007-->
+          <!--Mitre T1518.001-->
+          <!--Microsoft:Windows: manipulate the firewall -->
+          <Image condition="image" name="technique_id=T1548.002,technique_name=Bypass User Account Control">xwizard.exe</Image>
+          <!--https://bohops.com/2018/08/18/abusing-the-com-registry-structure-part-2-loading-techniques-for-evasion-and-persistence/ -->
+          <Image condition="image" name="technique_id=T1564.004,technique_name=NTFS File Attributes">esentutl.exe</Image>
+          <!--https://lolbas-project.github.io/lolbas/Binaries/Esentutl/ Multiple options-->
+          <Image condition="image" name="technique_id=T1112,technique_name=Modify Registry">reg.exe</Image>
+          <!--Mitre T1552.002-->
+          <!--Mitre T1012-->
+          <!--Mitre T1112-->
+          <!--Microsoft:Windows: reads and modifies the Windows register -->
+          <Image condition="image" name="technique_id=T1134,technique_name=Access Token Manipulation">runas.exe</Image>
+          <!--Microsoft:Windows: run a process as another user -->
+          <Image condition="image" name="technique_id=T1069,technique_name=Permission Groups Discovery">net1.exe</Image>
+          <!--Mitre T1018-->
+          <!--Mitre T1021.002-->
+          <!--Mitre T1087-->
+          <!--Mitre T1135-->
+          <!--Mitre T1069-->
+          <!--Mitre T1016-->
+          <!--Microsoft:Windows: Launched by "net.exe", but it may not detect connections either -->
+          <Image condition="image" name="technique_id=T1070,technique_name=Indicator Removal">wevtutil.exe</Image>
+          <!--Microsoft:Windows: read and modify the Windows Eventlog -->
+        </Rule>
+        <Image condition="image" name="technique_id=T1003,technique_name=OS Credential Dumping">RpcPing.exe</Image>
+        <!--https://lolbas-project.github.io/lolbas/Binaries/Rpcping/ -->
+        <Rule groupRelation="or" name="Discovery">
+          <Image condition="image" name="technique_id=T1016,technique_name=System Network Configuration Discovery">ipconfig.exe</Image>
+          <!--Microsoft:Windows: shows ip configuration -->
+          <Image condition="image" name="technique_id=T1016,technique_name=System Network Configuration Discovery">nbtstat.exe</Image>
+          <!--Microsoft:Windows: NetBIOS statistics, attackers use to enumerate local network -->
+          <Image condition="image" name="technique_id=T1016,technique_name=System Network Configuration Discovery">nslookup.exe</Image>
+          <!--Microsoft:Windows: shows DNS configuration and enables quering -->
+          <Image condition="image" name="technique_id=T1018,technique_name=Remote System Discovery">net.exe</Image>
+          <!--Mitre T1201-->
+          <!--Mitre T1007-->
+          <!--Mitre T1124-->
+          <!--Mitre T1018-->
+          <!--Mitre T1049-->
+          <!--Mitre T1087-->
+          <!--Mitre T1135-->
+          <!--Mitre T1069-->
+          <!--Mitre T1016-->
+          <!--Mitre T1021.002-->
+          <!--Microsoft:Windows: "net use"/"net view" used by attackers to surveil and connect with file shares from command line | Credit @ion-storm -->
+          <Image condition="image" name="technique_id=T1018,technique_name=Remote System Discovery">nslookup.exe</Image>
+          <!--Microsoft:Windows: Retrieve data over DNS -->
+          <Image condition="image" name="technique_id=T1033,technique_name=System Owner/User Discovery">nltest.exe</Image>
+          <!-- netlogon testing utility-->
+          <Image condition="image" name="technique_id=T1033,technique_name=System Owner/User Discovery">quser.exe</Image>
+          <!--Microsoft:Windows: shows logged-on users -->
+          <Image condition="image" name="technique_id=T1049,technique_name=System Network Connections Discovery">netstat.exe</Image>
+          <!--Mitre T1016-->
+          <!--Mitre T1049-->
+          <!--Microsoft:Windows: shows protocol statistics and current TCP/IP network connections -->
+          <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">qprocess.exe</Image>
+          <!--Microsoft:Windows: shows information about processes -->
+          <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">query.exe</Image>
+          <!--Microsoft:Windows: shows information about processes -->
+          <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">qwinsta.exe</Image>
+          <!--Microsoft:Windows: Remotely query login sessions on a server or workstation | Credit @ion-storm -->
+          <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">rwinsta.exe</Image>
+          <!--Microsoft:Windows: Disconnect remote sessions | Credit @ion-storm -->
+          <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">tasklist.exe</Image>
+          <!--Mitre T1057-->
+          <!--Mitre T1007-->
+          <!--Microsoft:Windows: shows current running processes-->
+        </Rule>
+        <Rule groupRelation="or" name="Ingress Tool Transfer">
+          <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">expand.exe</Image>
+          <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">extrac32.exe</Image>
+          <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">IEExec.exe</Image>
+          <Image condition="image" name="technique_id=T1105,technique_name=Ingress Tool Transfer">Print.Exe</Image>
+        </Rule>
+        <Rule groupRelation="or" name="Execution">
+          <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">cscript.exe</Image>
+          <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">desktopimgdownldr.exe</Image>
+          <!--https://labs.sentinelone.com/living-off-windows-land-a-new-native-file-downldr/-->
+          <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">pcalua.exe</Image>
+          <!--Microsoft:Windows: Program Compatibility Assistant)-->
+          <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">winrs.exe</Image>
+          <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">wscript.exe</Image>
+          <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">Msdt.exe</Image>
+          <!--https://lolbas-project.github.io/lolbas/Binaries/Msdt/-->
+          <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">msiexec.exe</Image>
+          <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">RegisterCimProvider.exe</Image>
+          <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">ScriptRunner.exe</Image>
+          <Image condition="image" name="technique_id=T1127,technique_name=Trusted Developer Utilities Proxy Execution">dfsvc.exe</Image>
+          <!--https://lolbas-project.github.io/lolbas/Binaries/Dfsvc/-->
+        </Rule>
+        <Rule groupRelation="or" name="Services">
+          <Image condition="image" name="technique_id=T1569.002,technique_name=Service Execution">dnscmd.exe</Image>
+          <!-- Service Execution https://lolbas-project.github.io/lolbas/Binaries/Dnscmd/ -->
+          <Image condition="image" name="technique_id=T1543.003,technique_name=Windows Service">sc.exe</Image>
+          <Image condition="image" name="technique_id=T1053,technique_name=Scheduled Task/Job">taskeng.exe</Image>
+          <!--Microsoft:Windows: taskscheduler -->
+        </Rule>
+        <Rule groupRelation="or" name="Shells and Terminals">
+          <Image condition="image" name="technique_id=T1059.001,technique_name=PowerShell">OpenConsole.exe</Image>
+          <!--Microsoft Windows Terminal-->
+          <Image condition="image" name="technique_id=T1059.001,technique_name=PowerShell">powershell.exe</Image>
+          <!--Microsoft:Windows: PowerShell interface-->
+          <Image condition="image" name="technique_id=T1059.001,technique_name=PowerShell">WindowsTerminal.exe</Image>
+          <!--Microsoft Windows Terminal-->
+          <Image condition="image" name="technique_id=T1059.003,technique_name=Windows Command Shell">cmd.exe</Image>
+          <!--Microsoft:Windows: Command prompt-->
+          <Image condition="image" name="technique_id=T1202,technique_name=Indirect Command Execution">bash.exe</Image>
+          <!--Microsoft:Windows: bash on Windows, Linux subsystem-->
+        </Rule>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">Mavinject.exe</Image>
+        <!--Native Windows tools - Living off the land-->
+        <Image condition="image" name="technique_id=T1053,technique_name=Scheduled Task/Job">at.exe</Image>
+        <!--Microsoft:Windows: Remote task scheduling | Credit @ion-storm -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">certutil.exe</Image>
+        <!--Microsoft:Windows: Certificate tool can contact outbound | Credit @ion-storm and @FVT [ https://twitter.com/FVT/status/834433734602530817 ] -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">cscript.exe</Image>
+        <!--Microsoft:WindowsScriptingHost: | Credit @Cyb3rOps [ https://gist.github.com/Neo23x0/a4b4af9481e01e749409 ] -->
+        <Image condition="image">java.exe</Image>
+        <!--Java: Monitor usage of vulnerable application | Credit @ion-storm -->
+        <Image condition="image" name="technique_id=T1218.005,technique_name=Mshta">mshta.exe</Image>
+        <!--Microsoft:Windows: HTML application executes scripts without IE protections | Credit @ion-storm [ https://en.wikipedia.org/wiki/HTML_Application ] -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">msiexec.exe</Image>
+        <!--Microsoft:Windows: Can install from http:// paths | Credit @vector-sec -->
+        <Image condition="image" name="technique_id=T1069,technique_name=Permission Groups Discovery">net.exe</Image>
+        <!--Mitre T1018-->
+        <!--Mitre T1021.002-->
+        <!--Mitre T1087-->
+        <!--Mitre T1135-->
+        <!--Mitre T1069-->
+        <!--Mitre T1016-->
+        <!--Microsoft:Windows: "net use"/"net view" used by attackers to surveil and connect with file shares from command line | Credit @ion-storm -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">notepad.exe</Image>
+        <!--Microsoft:Windows: [ https://blog.cobaltstrike.com/2013/08/08/why-is-notepad-exe-connecting-to-the-internet/ ] -->
+        <Image condition="image" name="technique_id=T1012,technique_name=Query Registry">reg.exe</Image>
+        <!--Mitre T1012-->
+        <!--Mitre T1112-->
+        <!--Microsoft:Windows: Remote Registry | Credit @ion-storm -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">regsvr32.exe</Image>
+        <!--Microsoft:Windows: [ https://subt0x10.blogspot.com/2016/04/bypass-application-whitelisting-script.html ] -->
+        <Image condition="image" name="technique_id=T1218.011,technique_name=Rundll32">rundll32.exe</Image>
+        <!--Microsoft:Windows: [ https://blog.cobaltstrike.com/2016/07/22/why-is-rundll32-exe-connecting-to-the-internet/ ] -->
+        <Image condition="image" name="technique_id=T1543.003,technique_name=Windows Service">sc.exe</Image>
+        <!--Microsoft:Windows: Remotely change Windows service settings from command line | Credit @ion-storm -->
+        <Image condition="image" name="technique_id=T1047,technique_name=Windows Management Instrumentation">wmic.exe</Image>
+        <!--T1047-->
+        <!--Mitre T1135-->
+        <!--Microsoft:WindowsManagementInstrumentation: Credit @Cyb3rOps [ https://gist.github.com/Neo23x0/a4b4af9481e01e749409 ] -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">wscript.exe</Image>
+        <!--Microsoft:WindowsScriptingHost: | Credit @arekfurt -->
+        <Image condition="image">driverquery.exe</Image>
+        <!--Microsoft:Windows: Remote recognisance of system configuration, oudated/vulnerable drivers -->
+        <Image condition="image" name="technique_id=T1069,technique_name=Permission Groups Discovery">dsquery.exe</Image>
+        <!--Microsoft: Query Active Directory -->
+        <Image condition="image" name="technique_id=T1069,technique_name=Permission Groups Discovery">AdFind.exe</Image>
+        <Image condition="image">hh.exe</Image>
+        <!--Microsoft:Windows: HTML Help Executable, opens CHM files -->
+        <Image condition="image">infDefaultInstall.exe</Image>
+        <!--Microsoft: [ https://github.com/huntresslabs/evading-autoruns ] | Credit @KyleHanslovan -->
+        <Image condition="image">javaw.exe</Image>
+        <!--Java: Monitor usage of vulnerable application and init from JAR files -->
+        <Image condition="image">javaws.exe</Image>
+        <!--Java: Monitor usage of vulnerable application and init from JAR files -->
+        <Image condition="image" name="technique_id=T1543.003,technique_name=Windows Service">mmc.exe</Image>
+        <!--Microsoft:Windows: -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">msbuild.exe</Image>
+        <!--Microsoft:Windows: [ https://www.hybrid-analysis.com/sample/a314f6106633fba4b70f9d6ddbee452e8f8f44a72117749c21243dc93c7ed3ac?environmentId=100 ] -->
+        <Image condition="image" name="technique_id=T1016,technique_name=System Network Configuration Discovery">nbtstat.exe</Image>
+        <!--Microsoft:Windows: NetBIOS statistics, attackers use to enumerate local network -->
+        <Image condition="image" name="technique_id=T1018,technique_name=Remote System Discovery">nslookup.exe</Image>
+        <!--Microsoft:Windows: Retrieve data over DNS -->
+        <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">qprocess.exe</Image>
+        <!--Microsoft:Windows: [ https://www.first.org/resources/papers/conf2017/APT-Log-Analysis-Tracking-Attack-Tools-by-Audit-Policy-and-Sysmon.pdf ] -->
+        <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">qwinsta.exe</Image>
+        <!--Microsoft:Windows: Remotely query login sessions on a server or workstation | Credit @ion-storm -->
+        <Image condition="image" name="technique_id=T1218.009,technique_name=Regsvcs/Regasm">regsvcs.exe</Image>
+        <!--Microsoft:Windows: [ https://www.hybrid-analysis.com/sample/3f94d7080e6c5b8f59eeecc3d44f7e817b31562caeba21d02ad705a0bfc63d67?environmentId=100 ] -->
+        <Image condition="image" name="technique_id=T1057,technique_name=Process Discovery">rwinsta.exe</Image>
+        <!--Microsoft:Windows: Disconnect remote sessions | Credit @ion-storm -->
+        <Image condition="image" name="technique_id=T1053,technique_name=Scheduled Task/Job">schtasks.exe</Image>
+        <!--Microsoft:Windows: Command and Scripting Interpreter to local and remote tasks -->
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">taskkill.exe</Image>
+        <!--Microsoft:Windows: Kill processes, has remote ability -->
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">replace.exe</Image>
+        <!--May need tuning on servers-->
+        <Rule groupRelation="and" name="Outbound SMB anomalous connections">
+          <Protocol condition="is">tcp</Protocol>
+          <DestinationPort condition="is">445</DestinationPort>
+          <ProcessId condition="is not">4</ProcessId>
+        </Rule>
+        <!--Ports: Proxy-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">1080</DestinationPort>
+        <!--Socks proxy port | Credit @ion-storm-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">3128</DestinationPort>
+        <!--Socks proxy port | Credit @ion-storm-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">8080</DestinationPort>
+        <!--Socks proxy port | Credit @ion-storm-->
+        <!--Eventhough DNS is a commmon exfil channel, you should monitor that via some other way, Sysmon is not ideal for that-->
+        <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">22</DestinationPort>
+        <!--SSH protocol-->
+        <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">23</DestinationPort>
+        <!--Telnet protocol-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">25</DestinationPort>
+        <!--SMTP mail protocol-->
+        <Rule groupRelation="and">
+          <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">88</DestinationPort>
+          <!--Kerberos protocol-->
+          <Image condition="is not">C:\Windows\System32\lsass.exe</Image>
+          <!--exclude LSASS for Kerberos protocol-->
+        </Rule>
+        <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">3389</DestinationPort>
+        <!--Microsoft:Windows:RDP-->
+        <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">5800</DestinationPort>
+        <!--VNC protocol-->
+        <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">5900</DestinationPort>
+        <!--VNC protocol-->
+        <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">5985</DestinationPort>
+        <!--WinRM protocol-->
+        <DestinationPort condition="is" name="technique_id=T1021,technique_name=Remote Services">5986</DestinationPort>
+        <!--WinRM protocol-->
+        <DestinationPort condition="is" name="technique_id=T1087.002,technique_name=Account Discovery: Domain Account">9389</DestinationPort>
+        <!--ADWS port-->
+        <Image condition="image" name="technique_id=T1569.002,technique_name=Service Execution">psexec.exe</Image>
+        <!--Sysinternals:PsExec client side | Credit @Cyb3rOps -->
+        <Image condition="image" name="technique_id=T1569.002,technique_name=Service Execution">psexesvc.exe</Image>
+        <!--Sysinternals:PsExec server side | Credit @Cyb3rOps -->
+        <Rule groupRelation="and">
+          <SourcePort condition="is any" name="technique_id=T1557,technique_name=Adversary-in-the-Middle">445;389;8492;636;3268;3269</SourcePort>
+          <Image condition="is not">C:\Windows\System32\lsass.exe</Image>
+          <Image condition="is not">c:\Windows\System32\dsamain.exe</Image>
+          <ProcessId condition="is not">4</ProcessId>
+        </Rule>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Users</Image>
+        <!--Tools downloaded by users can use other processes for networking, but this is a very valuable indicator.-->
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\ProgramData</Image>
+        <!--Normally, network communications should be sourced from "Program Files" not from ProgramData, something to look at-->
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Temp</Image>
+        <!--Suspicious anything would communicate from the system-level temp directory-->
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Temp</Image>
+        <!--Suspicious anything would communicate from the temp directory-->
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\PerfLogs\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\$Recycle.bin\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Intel\Logs\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Users\Default\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Users\Public\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Users\NetworkService\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Fonts\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Debug\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Media\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\Help\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\addins\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\repair\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\security\</Image>
+        <Image condition="begin with" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\system32\config\systemprofile\</Image>
+        <Image condition="contains" name="technique_id=T1036,technique_name=Masquerading">\htdocs\</Image>
+        <Image condition="contains" name="technique_id=T1036,technique_name=Masquerading">\wwwroot\</Image>
+        <Image condition="contains" name="technique_id=T1036,technique_name=Masquerading">\AppData\Local\</Image>
+        <Image condition="contains" name="technique_id=T1036,technique_name=Masquerading">\AppData\Local\Temp\</Image>
+        <Image condition="contains" name="technique_id=T1036,technique_name=Masquerading">\AppData\Roaming\</Image>
+        <Image condition="contains" name="technique_id=T1036,technique_name=Masquerading">\AppData\LocalLow\</Image>
+        <Image condition="contains" name="technique_id=T1036,technique_name=Masquerading">C:\Windows\SysWOW64</Image>
+        <Image condition="image" name="technique_id=T1218,technique_name=System Binary Proxy Execution">SyncAppvPublishingServer.exe</Image>
+        <!--TOR - Frequently used by malware-->
+        <Image condition="image">tor.exe</Image>
+        <!--Tor [ https://www.hybrid-analysis.com/sample/800bf028a23440134fc834efc5c1e02cc70f05b2e800bbc285d7c92a4b126b1c?environmentId=100 ] -->
+        <!--Ports: Tor-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">1723</DestinationPort>
+        <!--Tor protocol | Credit @ion-storm-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">4500</DestinationPort>
+        <!--Tor protocol | Credit @ion-storm-->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">9001</DestinationPort>
+        <!--Tor protocol [ http://www.computerworlduk.com/tutorial/security/tor-enterprise-2016-blocking-malware-darknet-use-rogue-nodes-3633907/ ] -->
+        <DestinationPort condition="is" name="technique_id=T1571,technique_name=Non-Standard Port">9030</DestinationPort>
+        <!--Tor protocol [ http://www.computerworlduk.com/tutorial/security/tor-enterprise-2016-blocking-malware-darknet-use-rogue-nodes-3633907/ ] -->
+        <DestinationPort condition="is" name="technique_id=T1021.006,technique_name=Windows Remote Management">5985</DestinationPort>
+        <DestinationPort condition="is" name="technique_id=T1021.006,technique_name=Windows Remote Management">5986</DestinationPort>
+      </NetworkConnect>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ProcessTerminate onmatch="include">
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">MsMpEng.exe</Image>
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">MsSense.exe</Image>
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">SenseIR.exe</Image>
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">SenseNdr.exe</Image>
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">SecurityHealthService.exe</Image>
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">Sysmon.exe</Image>
+        <Image condition="image" name="technique_id=T1685,technique_name=Disable or Modify Tools">Sysmon64.exe</Image>
+        <Image condition="begin with">C:\Users</Image>
+        <!--Process terminations by user binaries-->
+        <Image condition="begin with">C:\Temp</Image>
+        <!--Process terminations by temp binaries-->
+        <Image condition="begin with">C:\Windows\Temp</Image>
+        <!--Process terminations by temp binaries-->
+      </ProcessTerminate>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ImageLoad onmatch="exclude">
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\cscript.exe</Image>
+          <OriginalFileName condition="is">scrobj.dll</OriginalFileName>
+        </Rule>
+        <Rule groupRelation="and">
+          <!--    COMMENT: Removes unnecessary ImageLoaded events. These 4 DLLs flag as Process Injection normally -->
+          <!--    COMMENT: I consider this to be noise - there are many other notifications PowerShell has been started. -->
+          <Image condition="is any">C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe;C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe</Image>
+          <OriginalFileName condition="is any">mscoree.dll;mscoreei.dll;mscoreeis.dll;clr.dll;clrjit.dll</OriginalFileName>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="end with" name="technique_id=T1137,technique_name=Office Application Startup">VSTOInstaller.exe</Image>
+          <ImageLoaded condition="begin with">C:\Windows\</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all"> C:\Users\;\AppData\Local\Microsoft\OneDrive;\FileCoAuth.exe</Image>
+          <ImageLoaded condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\;\FileSyncTelemetryExtensions.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all"> C:\Users\;\AppData\Local\Microsoft\OneDrive;\FileCoAuth.exe</Image>
+          <ImageLoaded condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\;\FileCoAuthLib.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all"> C:\Users\;\AppData\Local\Microsoft\OneDrive;\FileCoAuth.exe</Image>
+          <ImageLoaded condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\;\OneDriveTelemetryStable.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all"> C:\Users\;\AppData\Local\Microsoft\OneDrive;\FileCoAuth.exe</Image>
+          <ImageLoaded condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\;\vcruntime140.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all"> C:\Users\;\AppData\Local\Microsoft\OneDrive;\FileCoAuth.exe</Image>
+          <ImageLoaded condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\;\UpdateRingSettings.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all"> C:\Users\;\AppData\Local\Microsoft\OneDrive;\FileCoAuth.exe</Image>
+          <ImageLoaded condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\;\LoggingPlatform.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all"> C:\Users\;\AppData\Local\Microsoft\OneDrive;\FileCoAuth.exe</Image>
+          <ImageLoaded condition="contains all">C:\Users\;\AppData\Local\Microsoft\OneDrive\;\FileCoAuth.exe</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+          <ImageLoaded condition="is">C:\Windows\System32\netapi32.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+          <ImageLoaded condition="is">C:\Windows\System32\msvcp110_win.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+          <ImageLoaded condition="is">C:\Windows\System32\dsreg.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+          <ImageLoaded condition="is">C:\Windows\System32\perfctrs.dll</ImageLoaded>
+        </Rule>
+      </ImageLoad>
+    </RuleGroup>
+    <RuleGroup groupRelation="or" name="">
+      <ImageLoad onmatch="include">
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1059.001,technique_name=PowerShell">amsi.dll</OriginalFileName>
+          <Image condition="excludes any">powershell.exe;powershell_ise.exe</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="end with" name="technique_id=T1037.005,technique_name=Boot or Logon Initialization Scripts - Startup Items">bginfo.exe</Image>
+          <ImageLoaded condition="contains any">System.ni.dll;System.Core.ni.dll</ImageLoaded>
+        </Rule>
+        <ImageLoaded condition="end with" name="technique_id=T1197,technique_name=BITS Jobs">bitsproxy.dll</ImageLoaded>
+        <!-- Credit https://redhead0ntherun.medium.com/detecting-net-c-injection-execute-assembly-1894dbb04ff7-->
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1055,technique_name=Process Injection">clr.dll</OriginalFileName>
+          <Image condition="excludes">C:\Windows\Microsoft.NET\</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1055,technique_name=Process Injection">clrjit.dll</OriginalFileName>
+          <Image condition="excludes">C:\Windows\Microsoft.NET\</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1055,technique_name=Process Injection">mscoreei.dll</OriginalFileName>
+          <Image condition="excludes">C:\Windows\Microsoft.NET\</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1055,technique_name=Process Injection">mscoree.dll</OriginalFileName>
+          <Image condition="excludes">C:\Windows\Microsoft.NET\</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1055,technique_name=Process Injection">mscoreeis.dll</OriginalFileName>
+          <Image condition="excludes">C:\Windows\Microsoft.NET\</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1055,technique_name=Process Injection">mscorlib.dll</OriginalFileName>
+          <Image condition="excludes">C:\Windows\Microsoft.NET\</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1055,technique_name=Process Injection">mscorlib.ni.dll</OriginalFileName>
+          <Image condition="excludes">C:\Windows\Microsoft.NET\</Image>
+        </Rule>
+        <!--COMMENT:	Can cause high system load, disabled by default.-->
+        <ImageLoaded condition="end with" name="technique_id=T1047,technique_name=Windows Management Instrumentation">mstask.dll</ImageLoaded>
+        <!---Thanks to Carlos Perez-->
+        <ImageLoaded condition="end with" name="technique_id=T1059,technique_name=Command and Scripting Interpreter">wshom.ocx</ImageLoaded>
+        <OriginalFileName condition="is">scrrun.dll</OriginalFileName>
+        <OriginalFileName condition="is">vbscript.dll</OriginalFileName>
+        <ImageLoaded condition="contains any" name="technique_id=T1003,technique_name=OS Credential Dumping">dbghelp.dll;dbgcore.dll</ImageLoaded>
+        <!--https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_dbghelp_dbgcore_susp_load.yml-->
+        <!--Detect execution of HTA using the IE Javascript engine to bypass AMSI-->
+        <!--Note: Rule placed before Windows Scriptingh to ensure it triggers on this on case any other component is used.-->
+        <!---Thanks to Carlos Perez-->
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1218.005,technique_name=Mshta">jscript.dll</OriginalFileName>
+          <Image condition="end with">mshta.exe</Image>
+        </Rule>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is" name="technique_id=T1218.005,technique_name=Mshta">jscript9.dll</OriginalFileName>
+          <Image condition="end with">mshta.exe</Image>
+        </Rule>
+        <ImageLoaded condition="end with" name="technique_id=T1137,technique_name=Office Application Startup">.wll</ImageLoaded>
+        <ImageLoaded condition="end with" name="technique_id=T1137,technique_name=Office Application Startup">.xll</ImageLoaded>
+        <!-- Credit to @Antonlovesdnb https://blog.pwntario.com/team-posts/antons-posts/hunting-malicious-macros-->
+        <Rule groupRelation="and">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is" name="technique_id=T1559.001,technique_name=Component Object Model">combase.dll</OriginalFileName>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is" name="technique_id=T1559.001,technique_name=Component Object Model">coml2.dll</OriginalFileName>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is" name="technique_id=T1559.001,technique_name=Component Object Model">comsvcs.dll</OriginalFileName>
+        </Rule>
+        <!-- Credit to @Antonlovesdnb https://blog.pwntario.com/team-posts/antons-posts/hunting-malicious-macros-->
+        <Rule groupRelation="and" name="technique_id=T1055,technique_name=Process Injection">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <ImageLoaded condition="begin with">C:\Windows\assembly\</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1055,technique_name=Process Injection">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <ImageLoaded condition="begin with">C:\Windows\Microsoft.NET\assembly\GAC_MSIL</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1055,technique_name=Process Injection">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is">clr.dll</OriginalFileName>
+        </Rule>
+        <!-- Credit to @Antonlovesdnb https://blog.pwntario.com/team-posts/antons-posts/hunting-malicious-macros-->
+        <Rule groupRelation="and" name="technique_id=T1059.005,technique_name=Visual Basic">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is">VBE7INTL.DLL</OriginalFileName>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1059.005,technique_name=Visual Basic">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is">VBE7.DLL</OriginalFileName>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1059.005,technique_name=Visual Basic">
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is">VBEUI.DLL</OriginalFileName>
+        </Rule>
+        <Rule groupRelation="and" name="technique_id=T1137.001,technique_name=Office Application Startup - Office Template Macros">
+          <!-- Credit to  @HeirhabarovT -->
+          <Image condition="contains all">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <OriginalFileName condition="is">OUTLVBA.DLL</OriginalFileName>
+        </Rule>
+        <Image condition="end with" name="technique_id=T1137,technique_name=Office Application Startup">VSTOInstaller.exe</Image>
+        <Rule groupRelation="and">
+          <!-- Credit to @Antonlovesdnb https://blog.pwntario.com/team-posts/antons-posts/hunting-malicious-macros-->
+          <Image condition="contains all" name="technique_id=T1047,technique_name=Windows Management Instrumentation">C:\Program Files;\Microsoft Office\root\Office</Image>
+          <ImageLoaded condition="is">C:\Windows\SysWOW64\wbem\wbemdisp.dll</ImageLoaded>
+        </Rule>
+        <ImageLoaded condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">system.management.automation.ni.dll</ImageLoaded>
+        <ImageLoaded condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">system.management.automation.dll</ImageLoaded>
+        <ImageLoaded condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">Microsoft.PowerShell.Commands.Diagnostics.dll</ImageLoaded>
+        <ImageLoaded condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">Microsoft.PowerShell.Commands.Management.dll</ImageLoaded>
+        <ImageLoaded condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">Microsoft.PowerShell.Commands.Utility.dll</ImageLoaded>
+        <ImageLoaded condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">Microsoft.PowerShell.ConsoleHost.dll</ImageLoaded>
+        <ImageLoaded condition="end with" name="technique_id=T1059.001,technique_name=PowerShell">Microsoft.PowerShell.Security.dll</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1210,technique_name=Exploitation of Remote Services">C:\Windows\System32\spool\drivers\</ImageLoaded>
+        <!--In order to detect PrintNightmare on servers-->
+        <OriginalFileName condition="is" name="technique_id=T1112,technique_name=Modify Registry">regsvc.dll</OriginalFileName>
+        <Rule groupRelation="and">
+          <Image condition="end with">rundll32.exe</Image>
+          <OriginalFileName condition="is" name="technique_id=T1003.004,technique_name=LSA Secrets">comsvcs.dll</OriginalFileName>
+        </Rule>
+        <OriginalFileName condition="is" name="technique_id=T1053,technique_name=Scheduled Task/Job">taskschd.dll</OriginalFileName>
+        <ImageLoaded condition="end with" name="technique_id=T1218.010,technique_name=Regsvr32">scrobj.dll</ImageLoaded>
+        <OriginalFileName condition="is" name="technique_id=T1218.010,technique_name=Regsvr32">scrobj.dll</OriginalFileName>
+        <ImageLoaded condition="contains any" name="technique_id=T1574.001,technique_name=DLL">admin$;c$;\\;\appdata\;\temp\</ImageLoaded>
+        <!-- loaded from network file share -->
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">c:\programdata\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\Media\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\addins\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\system32\config\systemprofile\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\Debug\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\Temp</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\PerfLogs\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\Help\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Intel\Logs\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Temp</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\repair\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\security\</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">C:\Windows\Fonts\</ImageLoaded>
+        <ImageLoaded condition="contains" name="technique_id=T1574.001,technique_name=DLL">Downloads</ImageLoaded>
+        <ImageLoaded condition="contains" name="technique_id=T1574.001,technique_name=DLL">Public</ImageLoaded>
+        <ImageLoaded condition="contains" name="technique_id=T1574.001,technique_name=DLL">Documents</ImageLoaded>
+        <ImageLoaded condition="contains" name="technique_id=T1574.001,technique_name=DLL">Music</ImageLoaded>
+        <ImageLoaded condition="contains" name="technique_id=T1574.001,technique_name=DLL">Video</ImageLoaded>
+        <ImageLoaded condition="begin with" name="technique_id=T1574.001,technique_name=DLL">file:</ImageLoaded>
+        <ImageLoaded condition="contains" name="technique_id=T1574.001,technique_name=DLL">$Recycle.bin\</ImageLoaded>
+        <ImageLoaded condition="contains" name="technique_id=T1574.001,technique_name=DLL">\Windows\IME\</ImageLoaded>
+        <Rule groupRelation="and">
+          <OriginalFileName condition="is">urlmon.dll</OriginalFileName>
+        </Rule>
+        <ImageLoaded condition="end with" name="technique_id=T1047,technique_name=Windows Management Instrumentation">wmiutils.dll</ImageLoaded>
+      </ImageLoad>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>

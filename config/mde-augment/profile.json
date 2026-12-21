@@ -1,8 +1,16 @@
 {
   "configuration": "mde-augment",
-  "fileName": "sysmonconfig-mde-augment.xml",
-  "sha256": "1628eca0588c1ae5963549b70b4f65b5ce1d61deb792f52516866dd1f72bca92",
   "schemaVersion": "4.91",
+  "profiles": {
+    "noArchive": {
+      "fileName": "sysmonconfig-mde-augment-no-archive.xml",
+      "sha256": "22d3d408d9435ea5adb166c29f78217fc441a7a9c8dc8900a47eb9a666da57ba"
+    },
+    "upstream": {
+      "fileName": "sysmonconfig-mde-augment.xml",
+      "sha256": "1628eca0588c1ae5963549b70b4f65b5ce1d61deb792f52516866dd1f72bca92"
+    }
+  },
   "upstream": {
     "repository": "https://github.com/olafhartong/sysmon-modular",
     "commit": "a45dedb13a43c0d8ea1fc6b580a0ac396fa74457",

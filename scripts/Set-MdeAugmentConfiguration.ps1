@@ -1,24 +1,34 @@
 #Requires -Version 7.6
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
-param([switch]$VerifyOnly)
+param(
+    [switch]$VerifyOnly,
+    [switch]$AllowDeletedFileArchiving
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $profileDirectory = Join-Path (Split-Path $PSScriptRoot -Parent) 'config/mde-augment'
 $configurationPin = Get-Content -LiteralPath (Join-Path $profileDirectory 'profile.json') -Raw | ConvertFrom-Json
+if ($AllowDeletedFileArchiving) {
+    $selected = $configurationPin.profiles.upstream
+    $expectedFile = 'sysmonconfig-mde-augment.xml'
+} else {
+    $selected = $configurationPin.profiles.noArchive
+    $expectedFile = 'sysmonconfig-mde-augment-no-archive.xml'
+}
 if ($configurationPin.configuration -cne 'mde-augment' -or
-    $configurationPin.fileName -cne 'sysmonconfig-mde-augment.xml' -or
-    $configurationPin.sha256 -cnotmatch '^[a-f0-9]{64}$' -or
+    $selected.fileName -cne $expectedFile -or
+    $selected.sha256 -cnotmatch '^[a-f0-9]{64}$' -or
     $configurationPin.schemaVersion -cnotmatch '^\d+\.\d+$') {
     throw 'The MDE augment profile pin is invalid.'
 }
 
-$configurationPath = Join-Path $profileDirectory $configurationPin.fileName
+$configurationPath = Join-Path $profileDirectory $selected.fileName
 $stream = [IO.File]::Open($configurationPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
 try {
     $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($hash -cne $configurationPin.sha256) { throw 'MDE augment configuration hash does not match the pinned profile.' }
+    if ($hash -cne $selected.sha256) { throw 'MDE augment configuration hash does not match the pinned profile.' }
     $stream.Position = 0
     $settings = [Xml.XmlReaderSettings]::new()
     $settings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
@@ -36,8 +46,18 @@ try {
         throw 'MDE augment configuration does not match the pinned Sysmon XML schema.'
     }
 
+    if (-not $AllowDeletedFileArchiving) {
+        $fileDeleteFilters = $document.SelectNodes('/Sysmon/EventFiltering//FileDelete')
+        $archiveOptions = $document.SelectNodes('/Sysmon/ArchiveDirectory | /Sysmon/*[starts-with(local-name(), "CopyOnDelete")]')
+        if ($archiveOptions.Count -ne 0 -or $fileDeleteFilters.Count -ne 1 -or
+            $fileDeleteFilters[0].GetAttribute('onmatch') -cne 'include' -or $fileDeleteFilters[0].HasChildNodes) {
+            throw 'The default MDE augment profile must explicitly disable deleted-file archiving.'
+        }
+    }
+
     $result = [ordered]@{
         configuration = $configurationPin.configuration
+        deletedFileArchiving = [bool]$AllowDeletedFileArchiving
         sha256 = $hash
         schemaVersion = $configurationPin.schemaVersion
         upstreamCommit = $configurationPin.upstream.commit
@@ -47,7 +67,12 @@ try {
     if (-not $IsWindows -or -not [Environment]::Is64BitProcess) {
         throw 'Applying this profile requires 64-bit PowerShell on a supported Windows host.'
     }
-    if (-not $PSCmdlet.ShouldProcess([Environment]::MachineName, 'Apply the pinned MDE augment profile to inbox Sysmon')) { return }
+    $action = if ($AllowDeletedFileArchiving) {
+        'Apply the verbatim MDE augment profile with deleted-file archiving to inbox Sysmon'
+    } else {
+        'Apply the MDE augment profile without deleted-file archiving to inbox Sysmon'
+    }
+    if (-not $PSCmdlet.ShouldProcess([Environment]::MachineName, $action)) { return }
 
     $feature = Get-WindowsOptionalFeature -Online -FeatureName Sysmon
     if ($feature.State -ne 'Enabled') {

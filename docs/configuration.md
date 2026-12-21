@@ -29,7 +29,7 @@ The template uses AZD environment values so the safe default is an empty optiona
 
 Use the **MDE augment** profile as the starting point for endpoints already onboarded to Microsoft Defender for Endpoint. Leave the packaged `balanced` default for other endpoints, or choose `filedelete`, `excludes-only`, or a reviewed custom configuration for their requirements. Existing Intune, Live Response and Azure VM packages still contain their original XML, including the earlier `mde-augmented` option. Selecting it there does not select the current recipe.
 
-The [pinned upstream recipe](https://github.com/olafhartong/sysmon-modular/blob/a45dedb13a43c0d8ea1fc6b580a0ac396fa74457/0_custom_configuration/README.md#mde-augment-configuration) merges modules except those in the reviewed MDE exclusion list, and drops rules unsupported by its Sysmon 15.21 target. New modules are not automatically classified as covered by MDE. The separately pinned XML is schema 4.91. It retains an upstream `FileDelete` exclusion rule, so review the collection and archival impact on a pilot before rollout. Profile selection does not onboard or license MDE, and does not configure AMA or an event destination.
+The [pinned upstream recipe](https://github.com/olafhartong/sysmon-modular/blob/a45dedb13a43c0d8ea1fc6b580a0ac396fa74457/0_custom_configuration/README.md#mde-augment-configuration) merges modules except those in the reviewed MDE exclusion list, and drops rules unsupported by its Sysmon 15.21 target. New modules are not automatically classified as covered by MDE. Both pinned XML variants use schema 4.91. Profile selection does not onboard or license MDE, and does not configure AMA or an event destination.
 
 On a supported Windows host, confirm there is no standalone Sysmon and enable the inbox Sysmon optional feature using the [Microsoft procedure](https://learn.microsoft.com/en-us/windows/security/operating-system-security/sysmon/how-to-enable-sysmon). Save the previously approved configuration XML before applying the new profile. Use 64-bit PowerShell 7.6 or newer as an administrator. The configuration-only command verifies the pins, uses the Microsoft-signed inbox binary, and selects install or update based on the existing service.
 
@@ -40,7 +40,22 @@ pwsh -File .\scripts\Set-MdeAugmentConfiguration.ps1 -Confirm
 
 Check the running Sysmon service, the applied configuration with the inbox tool's `-c` readback, and a fresh event in `Microsoft-Windows-Sysmon/Operational`. Review coverage and event volume. Restore a previous deployment by passing the saved, approved XML to the inbox tool with `-c`. On a disposable host that started without Sysmon, restore the original service and optional-feature state using the Microsoft procedure.
 
-To reproduce the committed XML, use a fresh upstream checkout at the commit in [profile.json](../config/mde-augment/profile.json). Verify the listed release merger SHA-256 and place it on PATH, then invoke upstream's documented `0_custom_configuration/generate-sysmonconfig-mde-augment.sh <output-path>`. That helper validates the output. Compare the result byte for byte, including the SHA-256 recorded in the same profile. Run from a checkout without competing local merger binaries.
+### Deleted-file retention
+
+The default clears the upstream archive-directory setting and explicitly disables Event ID 23 with an empty `FileDelete` include filter. It keeps upstream's existing `FileDeleteDetected` (Event ID 26) filters, which log matching deletions without retaining their contents. Use one configuration owner per endpoint so a later deployment does not replace the selected XML.
+
+The verbatim upstream XML sets `ArchiveDirectory=Sysmon` and has a `FileDelete` exclusion rule. Deletions outside its exclusions can leave copies in the protected `Sysmon` directory at the volume root, such as `C:\Sysmon`. The XML has no retention period or size cap. For scale, retaining 1,000 files of 1 MiB per day would consume about 0.98 GiB per day or 29.3 GiB over 30 days before filesystem overhead or deduplication. Actual growth depends on matched deletions and retained bytes. Switching to the default prevents future matching copies but does not reclaim files already in the archive. [Microsoft Sysmon event and archive documentation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-23-filedelete-file-delete-archived)
+
+For a pilot that explicitly authorizes retention and has a disk budget and disposal owner, verify and select the exact upstream XML with `-AllowDeletedFileArchiving`:
+
+```powershell
+pwsh -File .\scripts\Set-MdeAugmentConfiguration.ps1 -VerifyOnly -AllowDeletedFileArchiving
+pwsh -File .\scripts\Set-MdeAugmentConfiguration.ps1 -Confirm -AllowDeletedFileArchiving
+```
+
+Compare an exact benign deletion on each profile using the fresh Event ID 16 configuration evidence and the test file's Event ID 23 `Archived` value, if emitted. Keep the test to a disposable host and one small file per profile. Review any archive data through approved access. Record the initial and final free space and the exact retained item size if available.
+
+To reproduce the committed XML, use a fresh upstream checkout at the commit in [profile.json](../config/mde-augment/profile.json). Verify the listed release merger SHA-256 and place it on PATH, then invoke upstream's documented `0_custom_configuration/generate-sysmonconfig-mde-augment.sh <output-path>`. That helper validates the output. Compare the result byte for byte against `sysmonconfig-mde-augment.xml` and its upstream SHA-256. The separate default changes only `ArchiveDirectory` and the `FileDelete` rule. Its SHA-256 and the exact comparison are maintained independently. Run from a checkout without competing local merger binaries.
 
 ## Selecting another Intune default
 
