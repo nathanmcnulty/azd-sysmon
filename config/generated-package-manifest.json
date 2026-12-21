@@ -8,30 +8,30 @@
     "excludes-only",
     "mde-augmented"
   ],
-  "configRelease": "configs-082cba578667",
+  "configRelease": "configs-a45dedb13a43",
   "configurationFiles": {
     "balanced": {
       "fileName": "sysmonconfig.xml",
-      "sha256": "f115aac5770dae468e5cfb48c58a8b6e37588208a31f1b746812c534577a244b"
+      "sha256": "64bec37ba849c5f2934a55d2a29e7ddfae46a30d56f7f2908d1f8a454898797e"
     },
     "filedelete": {
       "fileName": "sysmonconfig-with-filedelete.xml",
-      "sha256": "92b1239486c0ea8ab4b71ec0298ae89d5e814751337cef0b25b3e3eccf96c050"
+      "sha256": "a7832f4423aae16e39342e08f3a2962291eafb7972eb9dfb070009781fde50d9"
     },
     "excludes-only": {
       "fileName": "sysmonconfig-excludes-only.xml",
-      "sha256": "bae0a6b67ffaa1a92683f663043b66f22cfb9ce74e3496838d2ea992baf00ece"
+      "sha256": "4c7d27bc2847f7de816ddde90e7de37d5b9473461b27424882e9b93f00cd28a4"
     },
     "mde-augmented": {
       "fileName": "sysmonconfig-mde-augment.xml",
       "sha256": "8c3fecd93b875c82817aceebb713c4cd3392077212a06606f7f27301d2626813"
     }
   },
-  "configBundleSha256": "c72b02ca6b326d32dfe279daa25f574d2b0d3041a075ac07023ab5353d5d3562",
+  "configBundleSha256": "1d73268775aaa306fe3dd3aefac40c52f43a36dec7479a8289f86e5d43fc1aff",
   "generatedFiles": {
-    ".\\deploy\\intune\\Detect-Sysmon.ps1": "91b6cfe6539ee58f9cf153430f1eda6258ac2ad052a512826caacf989767715d",
-    ".\\deploy\\intune\\Remediate-Sysmon.ps1": "c90eae167b9e16bb3995cc6f56971e258e29fbcd4a8dfaed60519cc4acabacd8",
-    ".\\deploy\\live-response\\Install-Sysmon.ps1": "c90eae167b9e16bb3995cc6f56971e258e29fbcd4a8dfaed60519cc4acabacd8",
-    ".\\deploy\\azure-vm\\Install-Sysmon.ps1": "c90eae167b9e16bb3995cc6f56971e258e29fbcd4a8dfaed60519cc4acabacd8"
+    ".\\deploy\\intune\\Detect-Sysmon.ps1": "6288ad710903647218505d42c9fb8cb09da0ebd72f55aecc82d9f33bd36f3a3e",
+    ".\\deploy\\intune\\Remediate-Sysmon.ps1": "133fff1c04858cd14d300912b7d50805dbd04628c5ea37700bf92e3ed3d27f6a",
+    ".\\deploy\\live-response\\Install-Sysmon.ps1": "133fff1c04858cd14d300912b7d50805dbd04628c5ea37700bf92e3ed3d27f6a",
+    ".\\deploy\\azure-vm\\Install-Sysmon.ps1": "133fff1c04858cd14d300912b7d50805dbd04628c5ea37700bf92e3ed3d27f6a"
   }
 }

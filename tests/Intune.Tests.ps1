@@ -59,7 +59,7 @@ Describe 'Intune publishing boundaries' {
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter {
             $Method -eq 'POST' -and $Uri -notmatch '/assign$' -and
             [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($Body | ConvertFrom-Json).detectionScriptContent)).Contains("`$desiredConfiguration = 'filedelete'") -and
-            [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($Body | ConvertFrom-Json).detectionScriptContent)).Contains('92b1239486c0ea8ab4b71ec0298ae89d5e814751337cef0b25b3e3eccf96c050')
+            [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($Body | ConvertFrom-Json).detectionScriptContent)).Contains('a7832f4423aae16e39342e08f3a2962291eafb7972eb9dfb070009781fde50d9')
         }
     }
 

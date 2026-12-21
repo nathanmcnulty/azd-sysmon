@@ -15,8 +15,8 @@ $manifestPath = Join-Path $templateRoot 'config\sysmon-modular-release.json'
 $packageManifestPath = Join-Path $templateRoot 'config\generated-package-manifest.json'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $packageManifest = Get-Content -LiteralPath $packageManifestPath -Raw | ConvertFrom-Json
-Assert-Condition ($manifest.releaseTag -eq 'configs-082cba578667') 'Unexpected Sysmon Modular release tag.'
-Assert-Condition ($manifest.commit -eq '082cba578667a5f57b44a8e64bc02548d2338859') 'Sysmon Modular release must record the full resolved upstream commit.'
+Assert-Condition ($manifest.releaseTag -eq 'configs-a45dedb13a43') 'Unexpected Sysmon Modular release tag.'
+Assert-Condition ($manifest.commit -eq 'a45dedb13a43c0d8ea1fc6b580a0ac396fa74457') 'Sysmon Modular release must record the full resolved upstream commit.'
 Assert-Condition ($packageManifest.defaultConfiguration -eq 'balanced') 'Generated package default must be balanced.'
 Assert-Condition ($packageManifest.configurationSource -eq 'olaf-sysmon-modular-release') 'The checked-in package must use the pinned Olaf configuration source.'
 Assert-Condition (@($packageManifest.configurationKeys).Count -eq 4) 'Expected four packaged configuration choices.'
