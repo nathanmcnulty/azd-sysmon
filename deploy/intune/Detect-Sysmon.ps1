@@ -1,7 +1,7 @@
 #requires -Version 5.1
 $ErrorActionPreference = 'SilentlyContinue'
 $desiredConfiguration = 'balanced'
-$desiredConfigurationSha256 = 'f115aac5770dae468e5cfb48c58a8b6e37588208a31f1b746812c534577a244b'
+$desiredConfigurationSha256 = '64bec37ba849c5f2934a55d2a29e7ddfae46a30d56f7f2908d1f8a454898797e'
 $desiredConfigurationFile = 'sysmonconfig.xml'
 $installRoot = 'C:\ProgramData\AzdSysmon'
 $statePath = Join-Path $installRoot 'state.json'

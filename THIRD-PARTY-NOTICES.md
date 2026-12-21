@@ -2,7 +2,7 @@
 
 ## Olaf Hartong Sysmon Modular configurations
 
-The files in `config/vendor/` are verbatim, SHA-256-locked copies of the generated configuration assets identified in `config/sysmon-modular-release.json` from [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular). The notice below is the upstream `license.md` text at the [release commit](https://raw.githubusercontent.com/olafhartong/sysmon-modular/082cba578667a5f57b44a8e64bc02548d2338859/license.md) and the [MDE configuration commit](https://raw.githubusercontent.com/olafhartong/sysmon-modular/34b8db3e7e06ad45eb4c4b13da67b333eabe8343/license.md).
+The files in `config/vendor/` are verbatim, SHA-256-locked copies of the generated configuration assets identified in `config/sysmon-modular-release.json` from [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular). The notice below is the upstream `license.md` text at the [release commit](https://raw.githubusercontent.com/olafhartong/sysmon-modular/a45dedb13a43c0d8ea1fc6b580a0ac396fa74457/license.md) and the [MDE configuration commit](https://raw.githubusercontent.com/olafhartong/sysmon-modular/34b8db3e7e06ad45eb4c4b13da67b333eabe8343/license.md).
 
 Licensed under the MIT License:
 

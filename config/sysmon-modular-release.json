@@ -1,26 +1,26 @@
 {
   "repository": "https://github.com/olafhartong/sysmon-modular",
-  "releaseTag": "configs-082cba578667",
-  "commit": "082cba578667a5f57b44a8e64bc02548d2338859",
-  "published": "2026-09-18T08:03:00Z",
+  "releaseTag": "configs-a45dedb13a43",
+  "commit": "a45dedb13a43c0d8ea1fc6b580a0ac396fa74457",
+  "published": "2026-10-14T08:51:38Z",
   "configurationAssets": {
     "balanced": {
       "fileName": "sysmonconfig.xml",
-      "sourceCommit": "082cba578667a5f57b44a8e64bc02548d2338859",
-      "sourceUrl": "https://github.com/olafhartong/sysmon-modular/releases/download/configs-082cba578667/sysmonconfig.xml",
-      "sha256": "f115aac5770dae468e5cfb48c58a8b6e37588208a31f1b746812c534577a244b"
+      "sourceCommit": "a45dedb13a43c0d8ea1fc6b580a0ac396fa74457",
+      "sourceUrl": "https://github.com/olafhartong/sysmon-modular/releases/download/configs-a45dedb13a43/sysmonconfig.xml",
+      "sha256": "64bec37ba849c5f2934a55d2a29e7ddfae46a30d56f7f2908d1f8a454898797e"
     },
     "filedelete": {
       "fileName": "sysmonconfig-with-filedelete.xml",
-      "sourceCommit": "082cba578667a5f57b44a8e64bc02548d2338859",
-      "sourceUrl": "https://github.com/olafhartong/sysmon-modular/releases/download/configs-082cba578667/sysmonconfig-with-filedelete.xml",
-      "sha256": "92b1239486c0ea8ab4b71ec0298ae89d5e814751337cef0b25b3e3eccf96c050"
+      "sourceCommit": "a45dedb13a43c0d8ea1fc6b580a0ac396fa74457",
+      "sourceUrl": "https://github.com/olafhartong/sysmon-modular/releases/download/configs-a45dedb13a43/sysmonconfig-with-filedelete.xml",
+      "sha256": "a7832f4423aae16e39342e08f3a2962291eafb7972eb9dfb070009781fde50d9"
     },
     "excludes-only": {
       "fileName": "sysmonconfig-excludes-only.xml",
-      "sourceCommit": "082cba578667a5f57b44a8e64bc02548d2338859",
-      "sourceUrl": "https://github.com/olafhartong/sysmon-modular/releases/download/configs-082cba578667/sysmonconfig-excludes-only.xml",
-      "sha256": "bae0a6b67ffaa1a92683f663043b66f22cfb9ce74e3496838d2ea992baf00ece"
+      "sourceCommit": "a45dedb13a43c0d8ea1fc6b580a0ac396fa74457",
+      "sourceUrl": "https://github.com/olafhartong/sysmon-modular/releases/download/configs-a45dedb13a43/sysmonconfig-excludes-only.xml",
+      "sha256": "4c7d27bc2847f7de816ddde90e7de37d5b9473461b27424882e9b93f00cd28a4"
     },
     "mde-augmented": {
       "fileName": "sysmonconfig-mde-augment.xml",
