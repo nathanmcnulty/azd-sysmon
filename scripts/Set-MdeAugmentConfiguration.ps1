@@ -20,9 +20,17 @@ function Confirm-MdeAugmentReadback {
     } catch {
         throw "$state, but the read-only active configuration query failed. Reconcile the configuration before retrying."
     }
-    $hashPattern = '(?<![0-9a-f])' + [regex]::Escape($ExpectedHash) + '(?![0-9a-f])'
-    $filePattern = '(?:^|[\s"\\/])' + [regex]::Escape($ExpectedFile) + '(?=$|[\s"])'
-    if ($status -ne 0 -or $active -notmatch $hashPattern -or $active -notmatch $filePattern) {
+    $fileFields = [regex]::Matches($active, '(?im)^[ \t]*(?:-[ \t]*)?Config[ \t]+file[ \t]*:[ \t]*(?<value>[^\r\n]*)\r?$')
+    $hashFields = [regex]::Matches($active, '(?im)^[ \t]*(?:-[ \t]*)?Config[ \t]+hash[ \t]*:[ \t]*(?<value>[^\r\n]*)\r?$')
+    if ($status -ne 0 -or $fileFields.Count -ne 1 -or $hashFields.Count -ne 1) {
+        throw "$state, but its active configuration readback did not verify a unique current Config file and Config hash. Reconcile the configuration before retrying."
+    }
+    $currentFile = $fileFields[0].Groups['value'].Value.Trim()
+    if ($currentFile -match '^"(?<path>[^"]+)"$') { $currentFile = $Matches['path'] }
+    $currentHash = $hashFields[0].Groups['value'].Value.Trim()
+    $hashPattern = '^SHA256[ \t]*=[ \t]*' + [regex]::Escape($ExpectedHash) + '$'
+    if ($currentFile.Contains('"') -or ($currentFile -split '[\\/]')[-1] -ine $ExpectedFile -or
+        $currentHash -notmatch $hashPattern) {
         throw "$state, but its active configuration readback did not verify the expected filename and SHA-256. Reconcile the configuration before retrying."
     }
     $state += " and confirmed active configuration SHA-256 $ExpectedHash"

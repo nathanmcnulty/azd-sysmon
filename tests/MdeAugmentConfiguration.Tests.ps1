@@ -95,8 +95,8 @@ Describe 'Inbox Sysmon configuration and channel receipts' {
     BeforeEach {
         @'
 if ($args.Count -ne 1 -or $args[0] -cne '-c') { throw 'Only the read-only configuration query is permitted.' }
-'Config file: C:\test\sysmonconfig-mde-augment-no-archive.xml'
-'Config hash: SHA256=22D3D408D9435EA5ADB166C29F78217FC441A7A9C8DC8900A47EB9A666DA57BA'
+' - Config file:     "C:\test path\sysmonconfig-mde-augment-no-archive.xml"'
+' - Config hash:     SHA256=22D3D408D9435EA5ADB166C29F78217FC441A7A9C8DC8900A47EB9A666DA57BA'
 exit 0
 '@ | Set-Content -LiteralPath $script:readbackExe
     }
@@ -125,6 +125,10 @@ exit 0
         @{ Case = 'different hash'; Change = 'Hash' }
         @{ Case = 'different filename'; Change = 'File' }
         @{ Case = 'nonzero native status'; Change = 'Exit' }
+        @{ Case = 'previous filename and digest with wrong current fields'; Change = 'Previous' }
+        @{ Case = 'duplicate current filename'; Change = 'DuplicateFile' }
+        @{ Case = 'duplicate current digest'; Change = 'DuplicateHash' }
+        @{ Case = 'unexpected digest algorithm'; Change = 'Algorithm' }
     ) {
         Mock Get-WinEvent { throw 'Unverified config should stop before querying the channel.' }
         $stub = Get-Content -LiteralPath $script:readbackExe -Raw
@@ -132,6 +136,19 @@ exit 0
             'Hash' { $stub = $stub.Replace($script:expectedHash.ToUpperInvariant(), ('a' * 64)) }
             'File' { $stub = $stub.Replace($script:expectedFile, 'other.xml') }
             'Exit' { $stub = $stub.Replace('exit 0', 'exit 7') }
+
+            'Previous' {
+                $stub = $stub.Replace($script:expectedFile, 'different.xml')
+                $stub = $stub.Replace($script:expectedHash.ToUpperInvariant(), ('a' * 64))
+                $stub = $stub.Replace('exit 0', "'Previous file: $script:expectedFile'`n'Previous hash: SHA256=$script:expectedHash'`nexit 0")
+            }
+            'DuplicateFile' {
+                $stub = $stub.Replace('exit 0', "'Config file: different.xml'`nexit 0")
+            }
+            'DuplicateHash' {
+                $stub = $stub.Replace('exit 0', "'Config hash: SHA256=$script:expectedHash'`nexit 0")
+            }
+            'Algorithm' { $stub = $stub.Replace('SHA256=', 'SHA1=') }
         }
         Set-Content -LiteralPath $script:readbackExe -Value $stub
         { Confirm-MdeAugmentReadback @script:readbackArguments } |
