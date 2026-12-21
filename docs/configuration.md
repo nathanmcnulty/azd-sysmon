@@ -38,7 +38,13 @@ pwsh -File .\scripts\Set-MdeAugmentConfiguration.ps1 -VerifyOnly
 pwsh -File .\scripts\Set-MdeAugmentConfiguration.ps1 -Confirm
 ```
 
-Check the running Sysmon service, the applied configuration with the inbox tool's `-c` readback, and a fresh event in `Microsoft-Windows-Sysmon/Operational`. Review coverage and event volume. Restore a previous deployment by passing the saved, approved XML to the inbox tool with `-c`. On a disposable host that started without Sysmon, restore the original service and optional-feature state using the Microsoft procedure.
+Check the running Sysmon service, the applied configuration with the inbox tool's `-c` readback, and a fresh event in `Microsoft-Windows-Sysmon/Operational`. Review coverage and event volume.
+
+The launcher checks the active filename and hash using the signed inbox executable before verifying that the Operational channel is enabled. If channel verification fails after a confirmed apply, reconcile the active configuration and channel before repeating the apply. The Server 2025 Datacenter Azure Edition pilot at build `26100.33922` confirmed the exact no-archive config and running service. Both PowerShell and native event queries failed to read the documented channel, so the pilot could not verify a fresh Sysmon event. [Sysmon setup and Operational log](https://learn.microsoft.com/en-us/windows/security/operating-system-security/sysmon/how-to-enable-sysmon)
+
+When enabling an optional feature, check its DISM result for a restart requirement. `-NoRestart` suppresses a reboot and prompt. Configuration changes to an installed Sysmon service are documented as dynamic. KB5143588 describes the hotpatch itself as reboot-free and does not establish a restart requirement for Sysmon feature setup. [DISM optional feature guidance](https://learn.microsoft.com/en-us/powershell/module/dism/enable-windowsoptionalfeature?view=windowsserver2025-ps#-norestart) · [KB5143588](https://support.microsoft.com/en-us/servicing/os/hotpatch/windows-server-2025/2026/kb5143588-windows-server-2025-security-update)
+
+Restore a previous deployment by passing the saved, approved XML to the inbox tool with `-c`. On a disposable host that started without Sysmon, restore the original service and optional-feature state using the Microsoft procedure.
 
 ### Deleted-file retention
 

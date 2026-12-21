@@ -65,3 +65,77 @@ Describe 'Pinned MDE augment configuration' {
             Should -Throw '*hash does not match the pinned profile*'
     }
 }
+
+Describe 'Inbox Sysmon configuration and channel receipts' {
+    BeforeAll {
+        $launcherPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts/Set-MdeAugmentConfiguration.ps1'
+        $program = [Management.Automation.Language.Parser]::ParseFile($launcherPath, [ref]$null, [ref]$null)
+        $definition = $program.Find({
+            param($node)
+            $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -ceq 'Confirm-MdeAugmentReadback'
+        }, $false)
+        . ([scriptblock]::Create($definition.Extent.Text))
+
+        if (-not (Get-Command Get-WinEvent -ErrorAction SilentlyContinue)) {
+            Set-Item -Path Function:Get-WinEvent -Value {
+                [CmdletBinding()]param([string]$ListLog)
+                throw "Unexpected real channel read: $ListLog"
+            }
+        }
+        $script:expectedHash = '22d3d408d9435ea5adb166c29f78217fc441a7a9c8dc8900a47eb9a666da57ba'
+        $script:expectedFile = 'sysmonconfig-mde-augment-no-archive.xml'
+        $script:readbackExe = Join-Path $TestDrive 'inert-sysmon.ps1'
+        $script:readbackArguments = @{
+            SysmonPath = $script:readbackExe
+            ExpectedHash = $script:expectedHash
+            ExpectedFile = $script:expectedFile
+        }
+    }
+
+    BeforeEach {
+        @'
+if ($args.Count -ne 1 -or $args[0] -cne '-c') { throw 'Only the read-only configuration query is permitted.' }
+'Config file: C:\test\sysmonconfig-mde-augment-no-archive.xml'
+'Config hash: SHA256=22D3D408D9435EA5ADB166C29F78217FC441A7A9C8DC8900A47EB9A666DA57BA'
+exit 0
+'@ | Set-Content -LiteralPath $script:readbackExe
+    }
+
+    It 'returns the exact Operational channel after a matching active configuration and enabled log' {
+        Mock Get-WinEvent { [pscustomobject]@{ IsEnabled = $true } }
+        Confirm-MdeAugmentReadback @script:readbackArguments | Should -BeExactly 'Microsoft-Windows-Sysmon/Operational'
+        Should -Invoke Get-WinEvent -Exactly -Times 1 -ParameterFilter { $ListLog -ceq 'Microsoft-Windows-Sysmon/Operational' }
+    }
+
+    It 'reports confirmed configuration separately from an unreadable Operational channel' {
+        Mock Get-WinEvent {
+            Write-Error -ErrorId LogInfoUnavailable -Message 'To access the log start PowerShell with elevated user rights.'
+        }
+        { Confirm-MdeAugmentReadback @script:readbackArguments } |
+            Should -Throw "*confirmed active configuration SHA-256 $script:expectedHash*log could not be read*LogInfoUnavailable*"
+    }
+
+    It 'retains a failure when an exact active configuration has a disabled log' {
+        Mock Get-WinEvent { [pscustomobject]@{ IsEnabled = $false } }
+        { Confirm-MdeAugmentReadback @script:readbackArguments } |
+            Should -Throw '*confirmed active configuration*log was unavailable or disabled*'
+    }
+
+    It 'fails before channel inspection with an unverified configuration: <Case>' -ForEach @(
+        @{ Case = 'different hash'; Change = 'Hash' }
+        @{ Case = 'different filename'; Change = 'File' }
+        @{ Case = 'nonzero native status'; Change = 'Exit' }
+    ) {
+        Mock Get-WinEvent { throw 'Unverified config should stop before querying the channel.' }
+        $stub = Get-Content -LiteralPath $script:readbackExe -Raw
+        switch ($Change) {
+            'Hash' { $stub = $stub.Replace($script:expectedHash.ToUpperInvariant(), ('a' * 64)) }
+            'File' { $stub = $stub.Replace($script:expectedFile, 'other.xml') }
+            'Exit' { $stub = $stub.Replace('exit 0', 'exit 7') }
+        }
+        Set-Content -LiteralPath $script:readbackExe -Value $stub
+        { Confirm-MdeAugmentReadback @script:readbackArguments } |
+            Should -Throw '*active configuration readback did not verify*'
+        Should -Invoke Get-WinEvent -Exactly -Times 0
+    }
+}

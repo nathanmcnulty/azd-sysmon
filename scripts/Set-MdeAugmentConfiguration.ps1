@@ -8,6 +8,37 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+function Confirm-MdeAugmentReadback {
+    param([string]$SysmonPath, [string]$ExpectedHash, [string]$ExpectedFile)
+
+    # The same verified inbox executable can report the active profile even
+    # when the Event Log service cannot open the Operational channel.
+    $state = 'Inbox Sysmon returned success'
+    try {
+        $active = (& $SysmonPath -c) -join [Environment]::NewLine
+        $status = $LASTEXITCODE
+    } catch {
+        throw "$state, but the read-only active configuration query failed. Reconcile the configuration before retrying."
+    }
+    $hashPattern = '(?<![0-9a-f])' + [regex]::Escape($ExpectedHash) + '(?![0-9a-f])'
+    $filePattern = '(?:^|[\s"\\/])' + [regex]::Escape($ExpectedFile) + '(?=$|[\s"])'
+    if ($status -ne 0 -or $active -notmatch $hashPattern -or $active -notmatch $filePattern) {
+        throw "$state, but its active configuration readback did not verify the expected filename and SHA-256. Reconcile the configuration before retrying."
+    }
+    $state += " and confirmed active configuration SHA-256 $ExpectedHash"
+
+    $channel = 'Microsoft-Windows-Sysmon/Operational'
+    try {
+        $eventLog = Get-WinEvent -ListLog $channel -ErrorAction Stop
+    } catch {
+        throw "$state, but the $channel log could not be read (Get-WinEvent: $($_.FullyQualifiedErrorId)). Verify the channel before replaying the configuration."
+    }
+    if ($null -eq $eventLog -or -not $eventLog.IsEnabled) {
+        throw "$state, but the $channel log was unavailable or disabled. Verify the channel before replaying the configuration."
+    }
+    $channel
+}
+
 $profileDirectory = Join-Path (Split-Path $PSScriptRoot -Parent) 'config/mde-augment'
 $configurationPin = Get-Content -LiteralPath (Join-Path $profileDirectory 'profile.json') -Raw | ConvertFrom-Json
 if ($AllowDeletedFileArchiving) {
@@ -102,12 +133,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Inbox Sysmon returned exit code $LASTEXITCODE." }
 
     $running = @(Get-Service -Name Sysmon, Sysmon64 -ErrorAction SilentlyContinue | Where-Object Status -EQ Running)
-    $eventLog = Get-WinEvent -ListLog 'Microsoft-Windows-Sysmon/Operational'
-    if ($running.Count -ne 1 -or -not $eventLog.IsEnabled) {
-        throw 'Inbox Sysmon did not report a running service and enabled Operational log after applying the profile.'
+    if ($running.Count -ne 1) {
+        throw 'Inbox Sysmon returned success, but a single running Sysmon service could not be verified. Reconcile the service before retrying.'
     }
+    $result.eventLog = Confirm-MdeAugmentReadback -SysmonPath $sysmonPath -ExpectedHash $hash -ExpectedFile $selected.fileName
     $result.operation = if ($operation -ceq '-i') { 'Installed' } else { 'Updated' }
-    $result.eventLog = $eventLog.LogName
     [pscustomobject]$result
 } finally {
     $stream.Dispose()
