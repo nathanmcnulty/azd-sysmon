@@ -51,10 +51,11 @@ token whose audience is the REST endpoint instead of the legacy resource.
 
 Tokens are acquired at runtime and are not stored in this repository. Do not place client secrets, passwords, access tokens, SAS URLs, or personal data in AZD environment values or generated scripts.
 
-The Intune publisher imports `graph-delegated-authentication@0.2.0` from local
+The Intune publisher imports `graph-delegated-authentication@1.2.0` from local
 vendored files. It requires PowerShell 7.6+ and Microsoft.Graph.Authentication
-2.30.0+. Set `AZD_SYSMON_GRAPH_ACCOUNT` to the intended administrator UPN;
+2.42.0 or later.
+Register a [custom public client for delegated Graph PowerShell](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#use-your-own-application) with the Intune delegated scopes and broker or browser redirects. Set `AZD_SYSMON_GRAPH_CLIENT_ID` to its client ID and `AZD_SYSMON_GRAPH_ACCOUNT` to the intended administrator UPN before publishing or cleaning up Intune objects. Existing receipts can be used after setting the client ID.
 `AZURE_TENANT_ID` is verified against the AZD subscription before provisioning.
 A mismatched inherited Graph session fails closed. To deliberately replace it,
 run the Intune helper with `-AllowContextReplacement` after reviewing the tenant
-and account. No authentication module is downloaded by the deployment hooks.
+account, and client ID. Direct Intune helper calls also accept `-ExpectedClientId`. No authentication module is downloaded by the deployment hooks.

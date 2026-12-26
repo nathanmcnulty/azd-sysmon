@@ -6,6 +6,7 @@ param(
     [switch]$AdoptExisting,
     [string]$ExpectedAccount = $env:AZD_SYSMON_GRAPH_ACCOUNT,
     [string]$TenantId = $env:AZURE_TENANT_ID,
+    [string]$ExpectedClientId = $env:AZD_SYSMON_GRAPH_CLIENT_ID,
     [switch]$AllowContextReplacement,
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')][string]$EnvironmentName = 'default'
 )
@@ -50,15 +51,13 @@ if ([Text.Encoding]::UTF8.GetByteCount($remediation) -ge 200KB -or [Text.Encodin
     throw 'The generated Intune script exceeds the documented 200 KB script limit.'
 }
 
-if (-not (Get-Module -ListAvailable -Name Microsoft.Graph.Authentication)) {
-    throw 'Microsoft.Graph.Authentication is required. Install it with Install-Module Microsoft.Graph.Authentication -Scope CurrentUser.'
-}
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.42.0 -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'vendor/Azd.GraphAuthentication/Azd.GraphAuthentication.psd1') -Force
 $requiredScopes = @('DeviceManagementScripts.ReadWrite.All')
 if ([string]::IsNullOrWhiteSpace($TenantId) -or [string]::IsNullOrWhiteSpace($ExpectedAccount)) {
     throw 'Set AZURE_TENANT_ID and AZD_SYSMON_GRAPH_ACCOUNT to the intended tenant GUID and administrator UPN before Intune publishing.'
 }
-Connect-AzdGraphSession -TenantId $TenantId -ExpectedAccount $ExpectedAccount -Scopes $requiredScopes `
+Connect-AzdGraphSession -TenantId $TenantId -ExpectedAccount $ExpectedAccount -ExpectedClientId $ExpectedClientId -Scopes $requiredScopes `
     -ProbeUri '/beta/deviceManagement/deviceHealthScripts?$top=1&$select=id' `
     -AllowInteractive -AllowContextReplacement:$AllowContextReplacement | Out-Null
 

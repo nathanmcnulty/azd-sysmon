@@ -16,7 +16,7 @@ BeforeAll {
             Microsoft.PowerShell.Utility\New-Object @PSBoundParameters
         }
     }
-    function Connect-AzdGraphSession { param($TenantId, $ExpectedAccount, $Scopes, $ProbeUri, [switch]$AllowInteractive, [switch]$AllowContextReplacement) }
+    function Connect-AzdGraphSession { param($TenantId, $ExpectedAccount, $ExpectedClientId, $Scopes, $ProbeUri, [switch]$AllowInteractive, [switch]$AllowContextReplacement) }
     function Invoke-MgGraphRequest { param($Method, $Uri, $Headers, $Body) }
     function Invoke-WebRequest { param($Uri, $Method, $Headers, $Body, $OutFile, $ContentType) }
 }
@@ -34,7 +34,6 @@ Describe 'Azure Monitor Agent Intune publisher' {
         $script:group = '11111111-1111-4111-8111-111111111111'
         $script:tenant = '22222222-2222-4222-8222-222222222222'
         $script:marker = 'Managed by azd-sysmon. The package is an SHA-256-pinned Microsoft Azure Monitor Agent Windows client MSI.'
-        Mock Get-Module { [pscustomobject]@{ Name = 'Microsoft.Graph.Authentication' } }
         Mock Import-Module {}
         Mock Get-FileHash { [pscustomobject]@{ Hash = 'a93a6f55f8179be097184630e999d537eae2b8098da9c00101ba1bf9a9d55927' } }
         Mock Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US' } } }
@@ -90,8 +89,8 @@ Describe 'Azure Monitor Agent Intune publisher' {
     }
 
     It 'uses the intended Graph session, creates a Windows MSI app, and assigns only the selected group' {
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -PollSeconds 0
-        Should -Invoke Connect-AzdGraphSession -Times 1 -Exactly -ParameterFilter { $TenantId -eq $script:tenant -and $ExpectedAccount -eq 'admin@example.com' -and $Scopes -eq 'DeviceManagementApps.ReadWrite.All' -and $ProbeUri -match '/v1.0/deviceAppManagement/mobileApps' }
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -PollSeconds 0
+        Should -Invoke Connect-AzdGraphSession -Times 1 -Exactly -ParameterFilter { $TenantId -eq $script:tenant -and $ExpectedAccount -eq 'admin@example.com' -and $ExpectedClientId -eq '44444444-4444-4444-8444-444444444444' -and $Scopes -eq 'DeviceManagementApps.ReadWrite.All' -and $ProbeUri -match '/v1.0/deviceAppManagement/mobileApps' }
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'GET' -and $Uri -match '/mobileApps\?' -and $Uri -notmatch '(?i)\$select=.*(productCode|productVersion)' }
         Should -Invoke Invoke-MgGraphRequest -Times 1 -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/mobileApps$' -and ($Body | ConvertFrom-Json).'@odata.type' -eq '#microsoft.graph.windowsMobileMSI' -and ($Body | ConvertFrom-Json).productCode -eq '{C4F6939C-A3A2-4556-AEB6-889F720A8AB8}' }
         Should -Invoke Invoke-MgGraphRequest -Times 1 -ParameterFilter {
@@ -128,7 +127,7 @@ Describe 'Azure Monitor Agent Intune publisher' {
             if ($Method -eq 'GET' -and $Uri -match '/owned-app$') { return @{ publishingState = 'published' } }
             if ($Method -eq 'GET') { return @{ value = @(); '@odata.nextLink' = 'https://graph.microsoft.com/v1.0/deviceAppManagement/mobileApps?$skiptoken=next' } }
         }
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444'
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'PATCH' -and $Uri -match '/owned-app$' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/contentVersions$' }
         $current = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
@@ -141,13 +140,13 @@ Describe 'Azure Monitor Agent Intune publisher' {
             if ($Method -eq 'GET' -and $Uri -match '/assignments') { return @{ value = @(@{ target = @{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } }) } }
             if ($Method -eq 'GET') { return @{ value = @(@{ id = 'owned-app'; '@odata.type' = '#microsoft.graph.windowsMobileMSI'; displayName = 'Azure Monitor Agent (azd-sysmon)'; description = $script:marker; productCode = '{C4F6939C-A3A2-4556-AEB6-889F720A8AB8}'; productVersion = '1.44.0.0'; committedContentVersion = '1' }) } }
         }
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*different or filtered assignment*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*different or filtered assignment*'
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
     }
 
     It 'rejects a package whose pinned hash does not match before authentication' {
         Mock Get-FileHash { [pscustomobject]@{ Hash = '0000000000000000000000000000000000000000000000000000000000000000' } }
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*hash does not match*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*hash does not match*'
         Should -Invoke Connect-AzdGraphSession -Times 0 -Exactly
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly
     }
@@ -155,14 +154,14 @@ Describe 'Azure Monitor Agent Intune publisher' {
     It 'rejects an MSI whose ProductCode differs from the pinned release before authentication' {
         $script:msiProperties.ProductCode = '{00000000-0000-0000-0000-000000000000}'
         $global:azdSysmonAmaTestMsiProperties = $script:msiProperties
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*ProductCode does not match*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*ProductCode does not match*'
         Should -Invoke Connect-AzdGraphSession -Times 0 -Exactly
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly
     }
 
     It 'times out publishing before it changes assignments' {
         Mock Invoke-MgGraphRequest { return @{ publishingState = 'processing' } } -ParameterFilter { $Method -eq 'GET' -and $Uri -match '/created-app$' }
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -MaxPollAttempts 2 -PollSeconds 0 } | Should -Throw '*publishing timed out*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -MaxPollAttempts 2 -PollSeconds 0 } | Should -Throw '*publishing timed out*'
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/assign$' }
     }
 
@@ -181,11 +180,11 @@ Describe 'Azure Monitor Agent Intune publisher' {
             if ($Method -eq 'POST' -and $Uri -match '/commit$') { $script:contentCommitted = $true; return }
         }
         Mock Invoke-WebRequest { throw 'provider response included https://storage.example/upload?sig=secret-value' }
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*provider error details were withheld*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*provider error details were withheld*'
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'PATCH' -and $Uri -match '/owned-app$' }
 
         Mock Invoke-WebRequest {}
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444'
         Should -Invoke Invoke-MgGraphRequest -Times 2 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/contentVersions$' }
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'PATCH' -and $Uri -match '/owned-app$' -and ($Body | ConvertFrom-Json).committedContentVersion -eq 'content-id' }
     }
@@ -205,7 +204,7 @@ Describe 'Azure Monitor Agent Intune publisher' {
             if ($Method -eq 'GET') { return @{ value = @(@{ id = 'owned-app'; '@odata.type' = '#microsoft.graph.windowsMobileMSI'; displayName = 'Azure Monitor Agent (azd-sysmon)'; description = $script:marker; productCode = '{C4F6939C-A3A2-4556-AEB6-889F720A8AB8}'; productVersion = '1.44.0.0'; committedContentVersion = $null }) } }
             if ($Method -eq 'POST' -and $Uri -match '/commit$') { $script:contentCommitted = $true; return }
         }
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -PollSeconds 0
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -PollSeconds 0
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/contentVersions$' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'DELETE' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/owned-app/microsoft\.graph\.windowsMobileMSI/contentVersions/1/files$' }
@@ -220,7 +219,7 @@ Describe 'Azure Monitor Agent Intune publisher' {
             if ($Method -eq 'GET' -and $Uri -match '/owned-app/microsoft\.graph\.windowsMobileMSI/contentVersions/1/files\?') { return @{ value = @(@{ id = 'protected-file'; isCommitted = $true }) } }
             if ($Method -eq 'GET') { return @{ value = @(@{ id = 'owned-app'; '@odata.type' = '#microsoft.graph.windowsMobileMSI'; displayName = 'Azure Monitor Agent (azd-sysmon)'; description = $script:marker; productCode = '{C4F6939C-A3A2-4556-AEB6-889F720A8AB8}'; productVersion = '1.44.0.0'; committedContentVersion = $null }) } }
         }
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*does not exactly match*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*does not exactly match*'
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'DELETE' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/files$' }
     }
@@ -239,7 +238,7 @@ Describe 'Azure Monitor Agent Intune publisher' {
             if ($Method -eq 'POST' -and $Uri -match '/owned-app/microsoft\.graph\.windowsMobileMSI/contentVersions/first-version/files$') { return @{ id = 'file-id' } }
             if ($Method -eq 'POST' -and $Uri -match '/commit$') { $script:contentCommitted = $true; return }
         }
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -PollSeconds 0
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -PollSeconds 0
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/owned-app/microsoft\.graph\.windowsMobileMSI/contentVersions$' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'DELETE' }
     }
@@ -256,7 +255,7 @@ Describe 'Azure Monitor Agent Intune publisher' {
             }
         }
         $failure = $null
-        try { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -PollSeconds 0 } catch { $failure = $_ }
+        try { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -PollSeconds 0 } catch { $failure = $_ }
         $failure | Should -Not -BeNullOrEmpty
         $failure.Exception.Message | Should -Match 'HTTP status 409; Azure error code InvalidBlockList'
         $failure.Exception.Message | Should -Not -Match 'secret-value|provider response|storage\.example'
@@ -274,7 +273,7 @@ Describe 'Azure Monitor Agent Intune publisher' {
             }
         }
         $failure = $null
-        try { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -PollSeconds 0 } catch { $failure = $_ }
+        try { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -PollSeconds 0 } catch { $failure = $_ }
         $failure.Exception.Message | Should -Match 'HTTP status 403; Azure error code AuthenticationFailed'
         $failure.Exception.Message | Should -Not -Match 'secret-value|provider response|storage\.example'
     }
@@ -289,7 +288,7 @@ Describe 'Azure Monitor Agent Intune publisher' {
                 return @{ uploadState = 'azureStorageUriRequestSuccess'; azureStorageUri = 'https://storage.example/expired?sig=redacted'; azureStorageUriExpirationDateTime = '2000-01-01T00:00:00Z' }
             }
         } -ParameterFilter { ($Method -eq 'GET' -and $Uri -match '/files/file-id$') -or ($Method -eq 'POST' -and $Uri -match '/files/file-id/renewUpload$') }
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -PollSeconds 0
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -PollSeconds 0
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/files/file-id/renewUpload$' }
     }
 }

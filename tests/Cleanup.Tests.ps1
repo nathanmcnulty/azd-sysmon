@@ -1,7 +1,7 @@
 #requires -Version 7.6
 BeforeAll {
     $sourceRoot = Split-Path -Parent $PSScriptRoot
-    function Connect-AzdGraphSession { param($TenantId, $ExpectedAccount, $Scopes, $ProbeUri, [switch]$AllowInteractive, [switch]$AllowContextReplacement) }
+    function Connect-AzdGraphSession { param($TenantId, $ExpectedAccount, $ExpectedClientId, $Scopes, $ProbeUri, [switch]$AllowInteractive, [switch]$AllowContextReplacement) }
     function Invoke-MgGraphRequest { param($Method, $Uri, $Headers, $Body) }
     function New-GraphNotFoundException {
         $exception = [System.Exception]::new('Response status code does not indicate success: NotFound (Not Found).')
@@ -42,9 +42,13 @@ Describe 'azd down receipt cleanup' {
     }
 
     It 'dispatches cleanup through each receipt-bound helper and records removed state' {
+        $env:AZD_SYSMON_GRAPH_CLIENT_ID = '44444444-4444-4444-8444-444444444444'
         foreach ($helper in 'Remove-IntuneRemediation.ps1', 'Remove-IntuneAmaApplication.ps1', 'Remove-LiveResponseScript.ps1') {
             @'
-param([string]$StatePath, [switch]$RemoveAdopted)
+param([string]$StatePath, [switch]$RemoveAdopted, [string]$ExpectedClientId)
+if ($PSCommandPath -like '*Remove-Intune*' -and $ExpectedClientId -ne $env:AZD_SYSMON_GRAPH_CLIENT_ID) {
+    throw 'Intune cleanup did not receive the configured Graph client.'
+}
 $receipt = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
 $receipt.status = 'removed'
 $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $StatePath -Encoding UTF8
@@ -362,7 +366,8 @@ param(
         Mock Connect-AzdGraphSession {}
         Mock Invoke-MgGraphRequest { throw (New-GraphNotFoundException) }
 
-        & (Join-Path $sourceRoot 'scripts/Remove-IntuneRemediation.ps1') -StatePath $statePath
+        & (Join-Path $sourceRoot 'scripts/Remove-IntuneRemediation.ps1') -StatePath $statePath -ExpectedClientId '44444444-4444-4444-8444-444444444444'
+        Should -Invoke Connect-AzdGraphSession -Times 1 -Exactly -ParameterFilter { $ExpectedClientId -eq '44444444-4444-4444-8444-444444444444' }
 
         $receipt = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $receipt.status | Should -Be 'removed'

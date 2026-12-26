@@ -1,7 +1,7 @@
 #requires -Version 7.6
 BeforeAll {
     $sourceRoot = Split-Path -Parent $PSScriptRoot
-    function Connect-AzdGraphSession { param($TenantId, $ExpectedAccount, $Scopes, $ProbeUri, [switch]$AllowInteractive, [switch]$AllowContextReplacement) }
+    function Connect-AzdGraphSession { param($TenantId, $ExpectedAccount, $ExpectedClientId, $Scopes, $ProbeUri, [switch]$AllowInteractive, [switch]$AllowContextReplacement) }
     function Invoke-MgGraphRequest { param($Method, $Uri, $Headers, $Body) }
 }
 
@@ -17,7 +17,6 @@ Describe 'Intune publishing boundaries' {
         $script:group = '11111111-1111-4111-8111-111111111111'
         $script:tenant = '22222222-2222-4222-8222-222222222222'
         $script:marker = 'Managed by azd-sysmon; changing this object outside the template can be overwritten.'
-        Mock Get-Module { [pscustomobject]@{ Name = 'Microsoft.Graph.Authentication' } }
         Mock Import-Module {}
         Mock Connect-AzdGraphSession {}
         Mock Invoke-MgGraphRequest {
@@ -27,9 +26,9 @@ Describe 'Intune publishing boundaries' {
     }
 
     It 'authenticates against the explicitly selected account and tenant and adds a daily schedule' {
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444'
         Should -Invoke Connect-AzdGraphSession -Times 1 -Exactly -ParameterFilter {
-            $TenantId -eq $script:tenant -and $ExpectedAccount -eq 'admin@example.com' -and $AllowInteractive -and -not $AllowContextReplacement
+            $TenantId -eq $script:tenant -and $ExpectedAccount -eq 'admin@example.com' -and $ExpectedClientId -eq '44444444-4444-4444-8444-444444444444' -and $AllowInteractive -and -not $AllowContextReplacement
         }
         Should -Invoke Invoke-MgGraphRequest -Times 1 -ParameterFilter {
             $Method -eq 'POST' -and $Uri -match '/assign$' -and
@@ -47,7 +46,7 @@ Describe 'Intune publishing boundaries' {
             }
             return @{ value = @(); '@odata.nextLink' = 'https://graph.microsoft.com/beta/deviceManagement/deviceHealthScripts?$skiptoken=next' }
         } -ParameterFilter { $Method -eq 'GET' }
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444'
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'PATCH' -and $Uri -match '/existing-id$' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'PATCH' -and ($Body | ConvertFrom-Json).PSObject.Properties.Name -contains 'isGlobalScript' }
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'PATCH' -and ($Body | ConvertFrom-Json).PSObject.Properties.Name -contains 'version' }
@@ -66,7 +65,7 @@ Describe 'Intune publishing boundaries' {
             if ($Uri -match '/assignments$') { return @{ value=@() } }
             return @{ value=@(@{id='existing-id';displayName='AZD Sysmon Remediation';publisher='azd-sysmon';description='Managed by azd-sysmon; changing this object outside the template can be overwritten.'}) }
         } -ParameterFilter { $Method -eq 'GET' }
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444'
         $current = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $current.scriptId | Should -BeExactly 'existing-id'
         $current.adoptedExisting | Should -BeTrue
@@ -74,14 +73,14 @@ Describe 'Intune publishing boundaries' {
         $receipt.groupId = '33333333-3333-4333-8333-333333333333'
         $receipt | ConvertTo-Json | Set-Content -LiteralPath $statePath
         $before = (Get-FileHash -LiteralPath $statePath).Hash
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*does not match the selected target*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*does not match the selected target*'
         Should -Invoke Invoke-MgGraphRequest -Exactly 1 -ParameterFilter { $Method -eq 'PATCH' }
         Should -Invoke Invoke-MgGraphRequest -Exactly 1 -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/assign$' }
         (Get-FileHash -LiteralPath $statePath).Hash | Should -BeExactly $before
     }
 
     It 'selects the matching configuration hash when publishing a non-default choice' {
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -Configuration filedelete
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' -Configuration filedelete
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter {
             $Method -eq 'POST' -and $Uri -notmatch '/assign$' -and
             [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($Body | ConvertFrom-Json).detectionScriptContent)).Contains("`$desiredConfiguration = 'filedelete'") -and
@@ -96,7 +95,7 @@ Describe 'Intune publishing boundaries' {
             }
             return @{ value = @(@{ id = 'existing-id'; displayName = 'AZD Sysmon Remediation'; publisher = 'azd-sysmon'; description = 'Managed by azd-sysmon; changing this object outside the template can be overwritten.' }) }
         } -ParameterFilter { $Method -eq 'GET' }
-        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com'
+        & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444'
         Should -Invoke Invoke-MgGraphRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -match '/assign$' }
     }
 
@@ -107,20 +106,20 @@ Describe 'Intune publishing boundaries' {
             }
             return @{ value = @(@{ id = 'existing-id'; displayName = 'AZD Sysmon Remediation'; publisher = 'azd-sysmon'; description = 'Managed by azd-sysmon; changing this object outside the template can be overwritten.' }) }
         } -ParameterFilter { $Method -eq 'GET' }
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*different or filtered assignment*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*different or filtered assignment*'
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
     }
 
     It 'rejects a tampered generated script before authentication or publishing' {
         Add-Content "$root/deploy/intune/Detect-Sysmon.ps1" '# changed'
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*integrity check failed*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*integrity check failed*'
         Should -Invoke Connect-AzdGraphSession -Times 0 -Exactly
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly
     }
 
     It 'refuses publishing when the canonical authentication check fails' {
         Mock Connect-AzdGraphSession { throw 'Tenant or account mismatch' }
-        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' } | Should -Throw '*mismatch*'
+        { & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } | Should -Throw '*mismatch*'
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly
     }
 }
