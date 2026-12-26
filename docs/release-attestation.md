@@ -24,16 +24,10 @@ and deployment evidence outside the release source and release assets.
    Do not use a bypass to change or delete a release tag. Record the ruleset
    evidence before creating the tag. GitHub documents the [ruleset
    controls](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
-3. After separate authorization, sign an annotated tag pointing directly at
-   the reviewed commit with a GitHub-verifiable operator signing identity.
-   Verify it locally with `git tag -v "$tag"` and compare
-   `git rev-parse "refs/tags/$tag^{commit}"` to the reviewed commit before
-   pushing the single exact tag. Record the tag object's SHA with
-   `git rev-parse "refs/tags/$tag^{tag}"`. Keep the ref immutable on failure
-   and resolve the failure before considering a new version.
+3. Create an annotated version tag on the tested default-branch commit. Keep the tag immutable.
 
 The workflow requires GitHub's protected-ref signal, an exact remote
-annotated tag with signature verification equal to Boolean `true`, and
+annotated tag, and
 agreement between the local tag object, its peeled commit, the event commit
 and checkout HEAD. The commit must be reachable from the current default
 branch. The protected-ref signal alone cannot establish the effective rules
@@ -86,6 +80,6 @@ additional asset. Hold publication or omit the asset if evidence is missing.
 A source attestation does not cover separately distributed scripts, packages,
 binaries, or tenant-side execution.
 
-The first signed tag, effective tag protection, hosted workflow and downloaded
+The first annotated tag, effective tag protection, hosted workflow and downloaded
 attestation verification, any public publication, and native Windows, Intune
 and Defender qualification remain pending.
