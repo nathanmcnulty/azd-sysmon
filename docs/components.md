@@ -6,7 +6,7 @@ The template is self-contained. Deployments never fetch source from the private
 | Component | Version | Source revision | Consumer |
 | --- | --- | --- | --- |
 | `graph-delegated-authentication` | `0.2.0` | `fbb521e468ed129f951e7e13ecf0134986fdbd75` | Intune publisher |
-| `deployment-validation` | `2.0.0` | `fbb521e468ed129f951e7e13ecf0134986fdbd75` | Local artifact inspector |
+| `deployment-validation` | `2.0.0` | `bb4d9a26a093d6ee16b3b19f73619a70aecb3592` | Local artifact inspector |
 
 `azd-components.lock.json` records the canonical source repository, component
 version, commit, source paths, destination paths, and SHA-256 hashes. The normal
@@ -24,7 +24,7 @@ Maintainers with an `azd-reference` checkout can update explicitly:
     -Component graph-delegated-authentication -Revision fbb521e468ed129f951e7e13ecf0134986fdbd75 `
     -TargetPath <azd-sysmon-directory>
 & ../azd-reference/tooling/Sync-AzdComponent.ps1 `
-    -Component deployment-validation -Revision fbb521e468ed129f951e7e13ecf0134986fdbd75 `
+    -Component deployment-validation -Revision bb4d9a26a093d6ee16b3b19f73619a70aecb3592 `
     -TargetPath <azd-sysmon-directory>
 & ../azd-reference/tooling/Test-AzdComponentDrift.ps1 -TargetPath <azd-sysmon-directory>
 ```
