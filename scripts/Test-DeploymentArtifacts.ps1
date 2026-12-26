@@ -10,7 +10,7 @@ $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $lock = Get-Content -LiteralPath (Join-Path $repositoryRoot 'azd-components.lock.json') -Raw | ConvertFrom-Json
 $component = @($lock.components | Where-Object id -ceq 'deployment-validation')
 if ($component.Count -ne 1 -or $component[0].version -cne '2.0.0' -or
-    $component[0].sourceRevision -cne 'fbb521e468ed129f951e7e13ecf0134986fdbd75') { throw 'ValidationComponentBindingRejected' }
+    $component[0].sourceRevision -cne 'bb4d9a26a093d6ee16b3b19f73619a70aecb3592') { throw 'ValidationComponentBindingRejected' }
 $expected = @{
     'scripts/vendor/Azd.DeploymentValidation/Azd.DeploymentValidation.psd1'='09feca0f12bf7cd2d2dd68427f5e5efdbaab0d491dbff535cc4db5de99f3c5e7'
     'scripts/vendor/Azd.DeploymentValidation/Azd.DeploymentValidation.psm1'='6ad1183fb38b1b11283f0ff08c0dbb9f84b0070355521dfa9ec70cba125c653d'
