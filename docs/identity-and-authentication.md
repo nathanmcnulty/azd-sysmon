@@ -54,7 +54,7 @@ Tokens are acquired at runtime and are not stored in this repository. Do not pla
 The Intune publisher imports `graph-delegated-authentication@1.2.0` from local
 vendored files. It requires PowerShell 7.6+ and Microsoft.Graph.Authentication
 2.42.0 or later.
-Register a [custom public client for delegated Graph PowerShell](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#use-your-own-application) with the Intune delegated scopes and broker or browser redirects. Set `AZD_SYSMON_GRAPH_CLIENT_ID` to its client ID and `AZD_SYSMON_GRAPH_ACCOUNT` to the intended administrator UPN before publishing or cleaning up Intune objects. Existing receipts can be used after setting the client ID.
+Register a [custom public client for delegated Graph PowerShell](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#use-your-own-application) with the Intune delegated scopes and broker or browser redirects. Set `AZD_SYSMON_GRAPH_CLIENT_ID` to its client ID and `AZD_SYSMON_GRAPH_ACCOUNT` to the intended administrator UPN before publishing or cleaning up Intune objects. New Intune receipts record the client ID and require the same client for subsequent publishing or cleanup. Older receipts remain usable with an explicitly selected client and the existing tenant, account, ownership, and assignment checks.
 `AZURE_TENANT_ID` is verified against the AZD subscription before provisioning.
 A mismatched inherited Graph session fails closed. To deliberately replace it,
 run the Intune helper with `-AllowContextReplacement` after reviewing the tenant

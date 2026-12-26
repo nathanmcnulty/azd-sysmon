@@ -31,9 +31,11 @@ if ([bool]$state.adoptedExisting -and -not $RemoveAdopted) {
     return
 }
 
+$graphClientId = Resolve-AzdSysmonGraphClientId $ExpectedClientId
+Assert-AzdIntuneReceiptGraphClient -Receipt $state -ClientId $graphClientId
 Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.42.0 -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'vendor/Azd.GraphAuthentication/Azd.GraphAuthentication.psd1') -Force
-Connect-AzdGraphSession -TenantId ([guid][string]$state.tenantId) -ExpectedAccount $account -ExpectedClientId $ExpectedClientId -Scopes @('DeviceManagementScripts.ReadWrite.All') `
+Connect-AzdGraphSession -TenantId ([guid][string]$state.tenantId) -ExpectedAccount $account -ExpectedClientId $graphClientId -Scopes @('DeviceManagementScripts.ReadWrite.All') `
     -ProbeUri '/beta/deviceManagement/deviceHealthScripts?$top=1&$select=id' -AllowInteractive -AllowContextReplacement:$AllowContextReplacement | Out-Null
 
 $baseUri = 'https://graph.microsoft.com/beta/deviceManagement/deviceHealthScripts'

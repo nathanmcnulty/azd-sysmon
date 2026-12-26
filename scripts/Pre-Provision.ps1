@@ -119,12 +119,8 @@ if ($deployIntune -or $deployAmaApplication) {
     if ((Get-AzdSetting 'AZD_SYSMON_GRAPH_ACCOUNT') -notmatch '^[^@\s]+@[^@\s]+$') {
         throw 'Intune publishing requires AZD_SYSMON_GRAPH_ACCOUNT (the intended administrator UPN).'
     }
-    $graphClientId = [guid]::Empty
-    if (-not [guid]::TryParse((Get-AzdSetting 'AZD_SYSMON_GRAPH_CLIENT_ID'), [ref] $graphClientId) -or $graphClientId -in @(
-        [guid]::Empty, [guid]'14d82eec-204b-4c2f-b7e8-296a70dab67e'
-    )) {
-        throw 'Intune publishing requires AZD_SYSMON_GRAPH_CLIENT_ID (the delegated Graph app registration client ID).'
-    }
+    . (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
+    $null = Resolve-AzdSysmonGraphClientId (Get-AzdSetting 'AZD_SYSMON_GRAPH_CLIENT_ID')
 }
 
 $tenantScope = ConvertTo-BooleanSetting (Get-AzdSetting 'AZD_SYSMON_CLIENT_AMA_TENANT_SCOPE')

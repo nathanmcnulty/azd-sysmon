@@ -25,6 +25,7 @@ Describe 'azd down receipt cleanup' {
             [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process')
         }
         $env:AZURE_ENV_NAME = 'cleanup-test'
+        $env:AZD_SYSMON_GRAPH_CLIENT_ID = '44444444-4444-4444-8444-444444444444'
         $env:AZD_SYSMON_PRESERVE_EXTERNAL_RESOURCES = 'false'
         $env:AZD_SYSMON_REMOVE_ADOPTED_EXTERNAL_RESOURCES = 'false'
         $env:AZD_SYSMON_REMOVE_CLIENT_AMA_ASSOCIATION = 'false'
@@ -347,6 +348,26 @@ param(
         } finally {
             Remove-Item -LiteralPath Function:\az -ErrorAction SilentlyContinue
         }
+    }
+
+    It 'rejects the wrong client on an active <Kind> receipt before connecting' -ForEach @(
+        @{ Kind = 'Remediation'; Type = 'intune-device-health-script'; IdKey = 'scriptId' },
+        @{ Kind = 'AmaApplication'; Type = 'intune-windows-msi-application'; IdKey = 'applicationId' }
+    ) {
+        $statePath = Join-Path $receiptRoot 'client-bound.json'
+        $receipt = @{
+            template = 'azd-sysmon'; objectType = $Type; status = 'assigned'; adoptedExisting = $false
+            groupId = '33333333-3333-4333-8333-333333333333'; tenantId = '22222222-2222-4222-8222-222222222222'
+            account = 'operator@example.test'; environmentName = 'cleanup-test'
+            graphClientId = '55555555-5555-4555-8555-555555555555'
+        }
+        $receipt[$IdKey] = '11111111-1111-4111-8111-111111111111'
+        $receipt | ConvertTo-Json | Set-Content -LiteralPath $statePath
+        Mock Connect-AzdGraphSession {}
+        { & (Join-Path $sourceRoot "scripts/Remove-Intune$Kind.ps1") -StatePath $statePath } |
+            Should -Throw '*does not match the active Intune receipt*'
+        Should -Invoke Connect-AzdGraphSession -Times 0 -Exactly
+        (Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json).status | Should -Be 'assigned'
     }
 
     It 'adds a removed timestamp when an Intune Remediation is already absent' {

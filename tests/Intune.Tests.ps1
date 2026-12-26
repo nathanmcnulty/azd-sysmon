@@ -25,6 +25,22 @@ Describe 'Intune publishing boundaries' {
         }
     }
 
+    It 'preserves the client binding on an active receipt' {
+        $client = '44444444-4444-4444-8444-444444444444'
+        $state = Join-Path $TestDrive 'synthetic-intune-receipt.json'
+        . (Join-Path $sourceRoot 'scripts/Azd.Receipt.ps1')
+        @{
+            template = 'azd-sysmon'; objectType = 'intune-device-health-script'; status = 'assigned'
+            adoptedExisting = $false; graphClientId = $client
+        } | Write-AzdJsonReceipt -Path $state
+        $params = @{
+            Path = $state; ObjectType = 'intune-device-health-script'; ActiveStatuses = @('assigned'); Target = @{}
+        }
+        (Get-AzdPriorAdoption @params -GraphClientId $client) | Should -BeFalse
+        { Get-AzdPriorAdoption @params -GraphClientId '55555555-5555-4555-8555-555555555555' } |
+            Should -Throw '*does not match the active Intune receipt*'
+    }
+
     It 'authenticates against the explicitly selected account and tenant and adds a daily schedule' {
         & $entry -GroupId $group -TenantId $tenant -ExpectedAccount 'admin@example.com' -ExpectedClientId '44444444-4444-4444-8444-444444444444'
         Should -Invoke Connect-AzdGraphSession -Times 1 -Exactly -ParameterFilter {
