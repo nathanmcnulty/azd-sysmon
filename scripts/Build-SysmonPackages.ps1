@@ -33,6 +33,29 @@ function Write-Utf8NoBomLf {
     [System.IO.File]::WriteAllText($Path, ($Text -replace "`r?`n", "`n"), $utf8NoBom)
 }
 
+function Set-PortableZipFileMetadata {
+    param([Parameter(Mandatory)][byte[]]$Bytes)
+
+    # Compress-Archive emits a ZIP without a comment. Keep the Unix regular-file
+    # metadata used by the checked-in package, independent of the build host.
+    $end = $Bytes.Length - 22
+    if ($end -lt 0 -or [BitConverter]::ToUInt32($Bytes, $end) -ne 0x06054b50) {
+        throw 'Cannot locate the configuration ZIP central directory.'
+    }
+    $offset = [long][BitConverter]::ToUInt32($Bytes, $end + 16)
+    $count = [BitConverter]::ToUInt16($Bytes, $end + 10)
+    for ($entry = 0; $entry -lt $count; $entry++) {
+        if ($offset + 46 -gt $end -or [BitConverter]::ToUInt32($Bytes, $offset) -ne 0x02014b50) {
+            throw 'Invalid configuration ZIP central-directory entry.'
+        }
+        $Bytes[$offset + 5] = 3
+        [Array]::Copy([byte[]]@(0, 0, 0xa4, 0x81), 0, $Bytes, $offset + 38, 4)
+        $offset += 46 + [BitConverter]::ToUInt16($Bytes, $offset + 28) +
+            [BitConverter]::ToUInt16($Bytes, $offset + 30) + [BitConverter]::ToUInt16($Bytes, $offset + 32)
+    }
+    if ($offset -ne $end) { throw 'Unexpected configuration ZIP central-directory size.' }
+}
+
 New-Item -ItemType Directory -Path $downloadRoot -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $outputRoot 'intune') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $outputRoot 'live-response') -Force | Out-Null
@@ -122,6 +145,8 @@ try {
     $bundlePath = Join-Path $sourceRoot 'sysmon-configs.zip'
     Compress-Archive -Path (Join-Path $downloadRoot '*') -DestinationPath $bundlePath -CompressionLevel Optimal -Force
     $bundleBytes = [System.IO.File]::ReadAllBytes($bundlePath)
+    Set-PortableZipFileMetadata -Bytes $bundleBytes
+    [System.IO.File]::WriteAllBytes($bundlePath, $bundleBytes)
     $bundleBase64 = [Convert]::ToBase64String($bundleBytes)
     $bundleHash = (Get-FileHash -LiteralPath $bundlePath -Algorithm SHA256).Hash.ToLowerInvariant()
 
