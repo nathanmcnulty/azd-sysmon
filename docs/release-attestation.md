@@ -38,6 +38,36 @@ the workflow observes the tag object at run time. Keep the operator's
 independent tag-object record and ruleset evidence.
 [GitHub push event semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
 
+## Optional solution update notice
+
+For a stable release, make `metadata.template` in the reviewed source match
+the version tag. Add migration guidance to the annotated tag message and
+include an `Azd-Impact` trailer after a blank line:
+
+```text
+Describe the permission or configuration changes operators need to review.
+
+Azd-Impact: both
+```
+
+Use `routine`, `configuration`, `permissions`, `both`, or `review`. The
+notice covers the immediately previous stable tag. Major version changes and
+`review` mark the transition as breaking. The first stable release has no
+previous transition.
+
+The tag workflow produces the source bundle through the existing path. With
+the trailer, it also generates and attests `azd-solution-update.json` as a
+separate Actions artifact named `solution-update-notice`. To preview the
+asset locally from a checkout of that exact tagged commit:
+
+```bash
+python3 -B scripts/solution_release.py --from-tag "$tag" "$commit"
+```
+
+For any future authorized public release, verify the notice using the same
+tag, commit, workflow, and `gh attestation verify` checks as the archive.
+Attach the notice separately and compare the published bytes after download.
+
 ## Verify the source archive
 
 With an authenticated GitHub CLI that supports the [verification options](https://cli.github.com/manual/gh_attestation_verify),
