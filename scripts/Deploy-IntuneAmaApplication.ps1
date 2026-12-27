@@ -74,8 +74,8 @@ finally {
 }
 Complete-AmaComCleanup -PrimaryError $primaryError -Failures $releaseFailures
 
-if (-not (Get-Module -ListAvailable -Name Microsoft.Graph.Authentication)) { throw 'Microsoft.Graph.Authentication is required. Install it with Install-Module Microsoft.Graph.Authentication -Scope CurrentUser.' }
 if ([string]::IsNullOrWhiteSpace($TenantId) -or [string]::IsNullOrWhiteSpace($ExpectedAccount)) { throw 'Set AZURE_TENANT_ID and AZD_SYSMON_GRAPH_ACCOUNT to the intended tenant GUID and administrator UPN before Intune publishing.' }
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.42.0 -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'vendor/Azd.GraphAuthentication/Azd.GraphAuthentication.psd1') -Force
 $requiredScopes = @('DeviceManagementApps.ReadWrite.All')
 Connect-AzdGraphSession -TenantId $TenantId -ExpectedAccount $ExpectedAccount -Scopes $requiredScopes -ProbeUri '/v1.0/deviceAppManagement/mobileApps?$top=1&$select=id' -AllowInteractive -AllowContextReplacement:$AllowContextReplacement | Out-Null

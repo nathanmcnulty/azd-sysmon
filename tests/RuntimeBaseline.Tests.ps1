@@ -7,7 +7,7 @@ Describe 'Maintained management and test baseline' {
         $paths = @(Get-ChildItem (Join-Path $sourceRoot 'scripts') -File -Filter '*.ps1' | Where-Object Name -ne 'Install-PowerShellRuntime.ps1')
         $paths += @(Get-ChildItem (Join-Path $sourceRoot 'tests') -File -Filter '*.ps1')
         foreach ($path in $paths) {
-            (Get-Content -LiteralPath $path.FullName -First 1) | Should -BeExactly '#requires -Version 7.6' -Because $path.Name
+            (Get-Content -LiteralPath $path.FullName -First 1) | Should -Be '#requires -Version 7.6' -Because $path.Name
         }
     }
     It 'installs and imports exact Pester 6.2.0 in CI and logs the local selected versions' {

@@ -50,9 +50,7 @@ if ([Text.Encoding]::UTF8.GetByteCount($remediation) -ge 200KB -or [Text.Encodin
     throw 'The generated Intune script exceeds the documented 200 KB script limit.'
 }
 
-if (-not (Get-Module -ListAvailable -Name Microsoft.Graph.Authentication)) {
-    throw 'Microsoft.Graph.Authentication is required. Install it with Install-Module Microsoft.Graph.Authentication -Scope CurrentUser.'
-}
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.42.0 -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'vendor/Azd.GraphAuthentication/Azd.GraphAuthentication.psd1') -Force
 $requiredScopes = @('DeviceManagementScripts.ReadWrite.All')
 if ([string]::IsNullOrWhiteSpace($TenantId) -or [string]::IsNullOrWhiteSpace($ExpectedAccount)) {

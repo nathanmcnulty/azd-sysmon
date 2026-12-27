@@ -1,6 +1,6 @@
 {
   "gaps": [
-    "The local artifact inspector requires no Azure, Graph or Defender permissions and performs no authentication or service queries. Its target and receipt hashes are caller-selected local evidence, not approved grants or effective authorization. Source: scripts/Sysmon.ArtifactValidation.psm1 SHA256 c1c737e564c7d964cf61d91e7278ee8610af70ecc71072a75fb82b14c14a2724; scripts/Test-DeploymentArtifacts.ps1 SHA256 7ae735125b9819926b7063d95740b15cc18e12a5add4e0a7ccee6be7857c44b0.",
+    "The local artifact inspector requires no Azure, Graph or Defender permissions and performs no authentication or service queries. Its target and receipt hashes are caller-selected local evidence, not approved grants or effective authorization. Source: scripts/Sysmon.ArtifactValidation.psm1 SHA256 c1c737e564c7d964cf61d91e7278ee8610af70ecc71072a75fb82b14c14a2724; scripts/Test-DeploymentArtifacts.ps1 SHA256 005a988e88c7fb0df69725bfd6594bf2d3ca9fe4aec0532563542024b44bc6a8.",
     "Azure deployment, DCR/VM association and cleanup roles have not been exhaustively mapped in this assessment. Existing scripts and target-specific authorization remain authoritative; no additional roles are granted.",
     "Defender Live Response publishing and cleanup refer to Library.Manage, but effective operator roles, licensing and endpoint execution permissions remain unverified. Library publication is not execution or delivery.",
     "Existing Intune cleanup, group access, all other optional paths and tenant-wide AMA association requirements are not completely represented. Partial coverage must not be used to consent or grant permissions."
@@ -12,7 +12,7 @@
       "phase": "deployment",
       "evidence": [
         {
-          "sha256": "075040d8d74d5768600e9df583ed5dd94a330d3a3c8d345cea8a68668dd9d358",
+          "sha256": "db695ccdc60f743be93ef27316f7a089d44b5410014705014c3d24b3f7f87e60",
           "path": "scripts/Deploy-IntuneRemediation.ps1"
         }
       ],
@@ -30,7 +30,7 @@
       "phase": "deployment",
       "evidence": [
         {
-          "sha256": "ab41d3758696639909e5cbb6b0eaa6ef5e9c4956481e17993e33207fb3d07213",
+          "sha256": "4ce514f3a41a34997d4b287ce919422166ce520282ab1067779ed039b6dcd6c6",
           "path": "scripts/Deploy-IntuneAmaApplication.ps1"
         }
       ],

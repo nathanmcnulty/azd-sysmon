@@ -5,8 +5,8 @@ The template is self-contained. Deployments never fetch source from the private
 
 | Component | Version | Source revision | Consumer |
 | --- | --- | --- | --- |
-| `graph-delegated-authentication` | `0.2.0` | `fbb521e468ed129f951e7e13ecf0134986fdbd75` | Intune publisher |
-| `deployment-validation` | `2.0.0` | `bb4d9a26a093d6ee16b3b19f73619a70aecb3592` | Local artifact inspector |
+| `graph-delegated-authentication` | `1.3.0` | `a62e59c6d1e0bd519f8c2c9e82c2aa76fa70d345` | Intune publisher |
+| `deployment-validation` | `2.0.1` | `7a9acb61881b9be057f17e8c39d97ca9f68c0679` | Local artifact inspector |
 
 `azd-components.lock.json` records the canonical source repository, component
 version, commit, source paths, destination paths, and SHA-256 hashes. The normal
@@ -15,16 +15,16 @@ The canonical portfolio registry tracks the public consumer at
 `nathanmcnulty/azd-sysmon`. Keep the registry entry aligned with this repository
 when the component baseline or canonical checkout changes.
 
-This migration consumes the exact reviewed candidate from [azd-reference PR #99](https://github.com/nathanmcnulty/azd-reference/pull/99). Merge that canonical baseline before this consumer update; the lock uses its immutable commit, without a moving-branch dependency. The baseline changes the component versions and runtime manifests; the implementation and schema bytes remain identical.
+Graph authentication checks the selected tenant, administrator account, and Intune scopes. When updating deployment validation, align the version, source revision, and file hashes pinned by `scripts/Test-DeploymentArtifacts.ps1` with the reviewed component.
 
 Maintainers with an `azd-reference` checkout can update explicitly:
 
 ```powershell
 & ../azd-reference/tooling/Sync-AzdComponent.ps1 `
-    -Component graph-delegated-authentication -Revision fbb521e468ed129f951e7e13ecf0134986fdbd75 `
+    -Component graph-delegated-authentication -Revision a62e59c6d1e0bd519f8c2c9e82c2aa76fa70d345 `
     -TargetPath <azd-sysmon-directory>
 & ../azd-reference/tooling/Sync-AzdComponent.ps1 `
-    -Component deployment-validation -Revision bb4d9a26a093d6ee16b3b19f73619a70aecb3592 `
+    -Component deployment-validation -Revision 7a9acb61881b9be057f17e8c39d97ca9f68c0679 `
     -TargetPath <azd-sysmon-directory>
 & ../azd-reference/tooling/Test-AzdComponentDrift.ps1 -TargetPath <azd-sysmon-directory>
 ```

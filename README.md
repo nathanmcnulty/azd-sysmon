@@ -153,6 +153,23 @@ either was installed by this environment or that another workload does not use
 it. Remove endpoint software separately after reviewing the VM's ownership and
 current configuration.
 
+## Upgrade an existing project
+
+Use PowerShell 7.6 or later and a separate trusted Git checkout containing
+both the installed and target release tags. From the root of your initialized
+project, use the helper from the reviewed target:
+
+```powershell
+../upstream/scripts/Update-Solution.ps1 -Source ../upstream -From $installedTag -To $targetTag
+```
+
+Review the release notes, permission changes, and preview. Resolve conflicts
+before repeating the command with `-Apply`. The upgrade preserves `.azure/`,
+local reports, `.env`, `.azdignore`, and nonconflicting edits. It works with
+source archives and `azd init` projects, including CRLF checkouts. Review the updated project
+before running `azd up` separately. For a project without a known source tag,
+identify its baseline and review the migration manually.
+
 ## Documentation
 
 | Topic | Document |
@@ -167,6 +184,7 @@ current configuration.
 | Local artifact inspection and separate endpoint gates | [docs/deployment-artifacts.md](docs/deployment-artifacts.md) |
 | Live validation record and limits | [docs/validation.md](docs/validation.md) |
 | Promotion checklist and optional-path evidence | [docs/release-evidence.md](docs/release-evidence.md) |
+| Source provenance and update notices | [docs/release-attestation.md](docs/release-attestation.md) |
 | Safe agent-assisted deployment checkpoints | [docs/agent-assisted-deployment.md](docs/agent-assisted-deployment.md) |
 
 ## Security and license

@@ -345,7 +345,7 @@ param(
         }
     }
 
-    It 'adds a removed timestamp when an Intune Remediation is already absent' {
+    It 'cleans up an absent Intune Remediation using a legacy client-bound receipt' {
         $statePath = Join-Path $receiptRoot 'remediation.json'
         @{
             template = 'azd-sysmon'
@@ -356,6 +356,7 @@ param(
             account = 'operator@example.test'
             environmentName = 'cleanup-test'
             status = 'assigned'
+            graphClientId = '55555555-5555-4555-8555-555555555555'
             adoptedExisting = $false
         } | ConvertTo-Json | Set-Content -LiteralPath $statePath
         Mock Import-Module {}
@@ -364,6 +365,10 @@ param(
 
         & (Join-Path $sourceRoot 'scripts/Remove-IntuneRemediation.ps1') -StatePath $statePath
 
+        Should -Invoke Connect-AzdGraphSession -Times 1 -Exactly -ParameterFilter {
+            $TenantId -eq [guid]'22222222-2222-4222-8222-222222222222' -and
+            $ExpectedAccount -eq 'operator@example.test' -and $Scopes -contains 'DeviceManagementScripts.ReadWrite.All'
+        }
         $receipt = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $receipt.status | Should -Be 'removed'
         $receipt.removedUtc | Should -Not -BeNullOrEmpty

@@ -30,6 +30,7 @@ if ([bool]$state.adoptedExisting -and -not $RemoveAdopted) {
     return
 }
 
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.42.0 -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'vendor/Azd.GraphAuthentication/Azd.GraphAuthentication.psd1') -Force
 Connect-AzdGraphSession -TenantId ([guid][string]$state.tenantId) -ExpectedAccount $account -Scopes @('DeviceManagementApps.ReadWrite.All') `
     -ProbeUri '/v1.0/deviceAppManagement/mobileApps?$top=1&$select=id' -AllowInteractive -AllowContextReplacement:$AllowContextReplacement | Out-Null

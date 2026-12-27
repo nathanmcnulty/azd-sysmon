@@ -54,12 +54,13 @@ Describe 'Intune publishing boundaries' {
         Should -Invoke Invoke-MgGraphRequest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Uri -notmatch '/assign$' }
     }
 
-    It 'retains the exact adopted receipt on rerun and rejects a mismatched group before writes' {
+    It 'retains legacy adoption on rerun and rejects a mismatched group before writes' {
         $statePath = Join-Path $root '.azure/default/azd-sysmon-intune-state.json'
         New-Item -ItemType Directory -Path (Split-Path -Parent $statePath) -Force | Out-Null
         $receipt = @{
             template='azd-sysmon'; objectType='intune-device-health-script'; environmentName='default'; status='assigned'
             scriptId='existing-id'; groupId=$group; tenantId=$tenant; account='admin@example.com'; adoptedExisting=$true
+            graphClientId='55555555-5555-4555-8555-555555555555'
         }
         $receipt | ConvertTo-Json | Set-Content -LiteralPath $statePath
         Mock Invoke-MgGraphRequest {
@@ -70,6 +71,7 @@ Describe 'Intune publishing boundaries' {
         $current = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $current.scriptId | Should -BeExactly 'existing-id'
         $current.adoptedExisting | Should -BeTrue
+        $current.PSObject.Properties['graphClientId'] | Should -BeNullOrEmpty
         Should -Invoke Invoke-MgGraphRequest -Exactly 0 -ParameterFilter { $Method -eq 'POST' -and $Uri -notmatch '/assign$' }
         $receipt.groupId = '33333333-3333-4333-8333-333333333333'
         $receipt | ConvertTo-Json | Set-Content -LiteralPath $statePath
