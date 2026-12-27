@@ -66,7 +66,6 @@ The Intune path is opt-in and assigns only to the group you specify:
 azd env set AZD_SYSMON_DEPLOY_INTUNE true
 azd env set AZD_SYSMON_INTUNE_GROUP_ID <entra-group-guid>
 azd env set AZD_SYSMON_GRAPH_ACCOUNT <administrator-upn>
-azd env set AZD_SYSMON_GRAPH_CLIENT_ID <application-client-id>
 azd up
 ```
 
@@ -98,7 +97,6 @@ pwsh -File ./scripts/Build-AmaPackage.ps1
 azd env set AZD_SYSMON_DEPLOY_AMA_APPLICATION true
 azd env set AZD_SYSMON_INTUNE_GROUP_ID <entra-group-guid>
 azd env set AZD_SYSMON_GRAPH_ACCOUNT <administrator-upn>
-azd env set AZD_SYSMON_GRAPH_CLIENT_ID <application-client-id>
 ```
 
 The MSI is checked for its pinned hash and Microsoft signature and kept outside

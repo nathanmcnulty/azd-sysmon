@@ -146,7 +146,7 @@ Describe 'Azure Monitor Agent package builder COM cleanup' -Skip:(-not $IsWindow
         Mock Get-Module { [pscustomobject]@{ Name = 'Microsoft.Graph.Authentication' } }
         $publisher = Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\Deploy-IntuneAmaApplication.ps1'
 
-        { & $publisher -GroupId '99999999-8888-4777-8666-555555555555' -MsiPath $script:fixturePath -ManifestPath $script:manifestPath -TenantId '' -ExpectedAccount '' -ExpectedClientId '44444444-4444-4444-8444-444444444444' } |
+        { & $publisher -GroupId '99999999-8888-4777-8666-555555555555' -MsiPath $script:fixturePath -ManifestPath $script:manifestPath -TenantId '' -ExpectedAccount '' } |
             Should -Throw '*Set AZURE_TENANT_ID and AZD_SYSMON_GRAPH_ACCOUNT*'
 
         $moved = "$($script:fixturePath).publisher-moved"

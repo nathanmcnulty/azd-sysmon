@@ -28,11 +28,10 @@ pwsh -File .\scripts\Deploy-IntuneAmaApplication.ps1 `
   -GroupId <pilot-group-object-id> `
   -TenantId <tenant-guid> `
   -ExpectedAccount <administrator-upn> `
-  -ExpectedClientId <application-client-id> `
   -EnvironmentName default
 ```
 
-The delegated scope is `DeviceManagementApps.ReadWrite.All`, together with an Intune role that can manage mobile applications and assignments. Authentication uses the checked-in `Azd.GraphAuthentication` 1.2.0 component and its normal cached broker/browser flow; it never uses device-code authentication.
+The delegated scope is `DeviceManagementApps.ReadWrite.All`, together with an Intune role that can manage mobile applications and assignments. Authentication uses the checked-in `Azd.GraphAuthentication` 1.3.0 component and its normal cached broker/browser flow; it never uses device-code authentication.
 
 The app is named `Azure Monitor Agent (azd-sysmon)` and is marked in its description. The publisher refuses duplicate names, an unmarked same-name app unless `-AdoptExisting` is explicit, and any existing assignment that is not the requested unfiltered group. Re-running for the same committed release refreshes only the app metadata and required group assignment; it does not upload another content version. SAS URLs and Graph tokens are never written to output.
 

@@ -119,8 +119,6 @@ if ($deployIntune -or $deployAmaApplication) {
     if ((Get-AzdSetting 'AZD_SYSMON_GRAPH_ACCOUNT') -notmatch '^[^@\s]+@[^@\s]+$') {
         throw 'Intune publishing requires AZD_SYSMON_GRAPH_ACCOUNT (the intended administrator UPN).'
     }
-    . (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
-    $null = Resolve-AzdSysmonGraphClientId (Get-AzdSetting 'AZD_SYSMON_GRAPH_CLIENT_ID')
 }
 
 $tenantScope = ConvertTo-BooleanSetting (Get-AzdSetting 'AZD_SYSMON_CLIENT_AMA_TENANT_SCOPE')

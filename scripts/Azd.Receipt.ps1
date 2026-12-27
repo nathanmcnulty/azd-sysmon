@@ -48,44 +48,13 @@ function Assert-AzdCleanupObjectReceipt {
     }
 }
 
-function Resolve-AzdSysmonGraphClientId {
-    param([string]$Value)
-
-    if ([string]::IsNullOrWhiteSpace($Value)) {
-        throw 'A delegated Graph client ID is required. Set AZD_SYSMON_GRAPH_CLIENT_ID or pass -ExpectedClientId.'
-    }
-    $clientId = [guid]::Empty
-    if (-not [guid]::TryParse($Value, [ref] $clientId) -or $clientId -eq [guid]::Empty) {
-        throw 'AZD_SYSMON_GRAPH_CLIENT_ID or -ExpectedClientId must be a nonempty application (client) GUID.'
-    }
-    if ($clientId -eq [guid]'14d82eec-204b-4c2f-b7e8-296a70dab67e') {
-        throw 'Set AZD_SYSMON_GRAPH_CLIENT_ID or -ExpectedClientId to your Intune public-client app. The shared Microsoft Graph PowerShell SDK app ID is reserved.'
-    }
-    return $clientId
-}
-
-function Assert-AzdIntuneReceiptGraphClient {
-    param($Receipt, [guid]$ClientId)
-
-    $recordedClient = $Receipt.PSObject.Properties['graphClientId']
-    if ($null -eq $recordedClient) { return } # Older receipts did not record the client.
-    $parsed = [guid]::Empty
-    if ($recordedClient.Value -isnot [string] -or
-        -not [guid]::TryParse($recordedClient.Value, [ref] $parsed) -or $parsed -ne $ClientId) {
-        throw 'The selected Graph client ID does not match the active Intune receipt. Use the recorded app registration or reconcile the receipt separately.'
-    }
-}
-
 function Get-AzdPriorAdoption {
-    param([string]$Path, [string]$ObjectType, [string[]]$ActiveStatuses, [hashtable]$Target, [guid]$GraphClientId)
+    param([string]$Path, [string]$ObjectType, [string[]]$ActiveStatuses, [hashtable]$Target)
 
     if (-not (Test-Path -LiteralPath $Path)) { return $false }
     $receipt = Read-AzdJsonReceipt -Path $Path
     Assert-AzdCleanupObjectReceipt -Receipt $receipt -ObjectType $ObjectType -ActiveStatuses $ActiveStatuses
     if ([object]::Equals($receipt.status, 'removed')) { return $false }
-    if ($PSBoundParameters.ContainsKey('GraphClientId')) {
-        Assert-AzdIntuneReceiptGraphClient -Receipt $receipt -ClientId $GraphClientId
-    }
 
     foreach ($field in $Target.Keys) {
         $value = $receipt.PSObject.Properties[$field]?.Value

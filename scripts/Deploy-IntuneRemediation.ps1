@@ -6,7 +6,6 @@ param(
     [switch]$AdoptExisting,
     [string]$ExpectedAccount = $env:AZD_SYSMON_GRAPH_ACCOUNT,
     [string]$TenantId = $env:AZURE_TENANT_ID,
-    [string]$ExpectedClientId = $env:AZD_SYSMON_GRAPH_CLIENT_ID,
     [switch]$AllowContextReplacement,
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')][string]$EnvironmentName = 'default'
 )
@@ -14,7 +13,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $templateRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
-$graphClientId = Resolve-AzdSysmonGraphClientId $ExpectedClientId
 $remediationPath = Join-Path $templateRoot 'deploy\intune\Remediate-Sysmon.ps1'
 $detectionPath = Join-Path $templateRoot 'deploy\intune\Detect-Sysmon.ps1'
 $packageManifestPath = Join-Path $templateRoot 'config\generated-package-manifest.json'
@@ -58,7 +56,7 @@ $requiredScopes = @('DeviceManagementScripts.ReadWrite.All')
 if ([string]::IsNullOrWhiteSpace($TenantId) -or [string]::IsNullOrWhiteSpace($ExpectedAccount)) {
     throw 'Set AZURE_TENANT_ID and AZD_SYSMON_GRAPH_ACCOUNT to the intended tenant GUID and administrator UPN before Intune publishing.'
 }
-Connect-AzdGraphSession -TenantId $TenantId -ExpectedAccount $ExpectedAccount -ExpectedClientId $graphClientId -Scopes $requiredScopes `
+Connect-AzdGraphSession -TenantId $TenantId -ExpectedAccount $ExpectedAccount -Scopes $requiredScopes `
     -ProbeUri '/beta/deviceManagement/deviceHealthScripts?$top=1&$select=id' `
     -AllowInteractive -AllowContextReplacement:$AllowContextReplacement | Out-Null
 
@@ -91,7 +89,6 @@ function Write-IntuneState {
         groupId = $GroupId
         tenantId = $TenantId
         account = $ExpectedAccount
-        graphClientId = $graphClientId.Guid
         environmentName = $EnvironmentName
         configuration = $Configuration
         adoptedExisting = $AdoptedExisting
@@ -122,7 +119,7 @@ $scriptBody = @{
 $scriptJson = $scriptBody | ConvertTo-Json -Depth 8
 $scriptId = if ($existing.Count -eq 1) { [string]$existing[0].id }
 $statePath = Join-Path $templateRoot ".azure/$EnvironmentName/azd-sysmon-intune-state.json"
-$priorAdoption = Get-AzdPriorAdoption -Path $statePath -ObjectType 'intune-device-health-script' -ActiveStatuses @('created','assigned') -GraphClientId $graphClientId -Target @{
+$priorAdoption = Get-AzdPriorAdoption -Path $statePath -ObjectType 'intune-device-health-script' -ActiveStatuses @('created','assigned') -Target @{
     scriptId = $scriptId; groupId = $GroupId; tenantId = $TenantId; account = $ExpectedAccount; environmentName = $EnvironmentName
 }
 $adoptedExisting = $priorAdoption -or ($existing.Count -eq 1 -and $AdoptExisting)

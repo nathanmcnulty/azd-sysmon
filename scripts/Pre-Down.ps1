@@ -48,11 +48,11 @@ function Invoke-CleanupHelper {
 
     $helperPath = Join-Path $PSScriptRoot $ScriptName
     if (-not (Test-Path -LiteralPath $helperPath -PathType Leaf)) { throw "Cleanup helper is missing: $helperPath" }
-    $parameters = @{ StatePath = $ReceiptPath; RemoveAdopted = $RemoveAdopted }
-    if ($ScriptName -in 'Remove-IntuneRemediation.ps1', 'Remove-IntuneAmaApplication.ps1') {
-        $parameters.ExpectedClientId = Get-AzdSetting 'AZD_SYSMON_GRAPH_CLIENT_ID'
+    if ($RemoveAdopted) {
+        & $helperPath -StatePath $ReceiptPath -RemoveAdopted
+    } else {
+        & $helperPath -StatePath $ReceiptPath
     }
-    & $helperPath @parameters
 }
 
 $environmentName = Get-AzdSetting 'AZURE_ENV_NAME'

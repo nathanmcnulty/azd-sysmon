@@ -51,11 +51,13 @@ token whose audience is the REST endpoint instead of the legacy resource.
 
 Tokens are acquired at runtime and are not stored in this repository. Do not place client secrets, passwords, access tokens, SAS URLs, or personal data in AZD environment values or generated scripts.
 
-The Intune publisher imports `graph-delegated-authentication@1.2.0` from local
+The Intune publisher imports `graph-delegated-authentication@1.3.0` from local
 vendored files. It requires PowerShell 7.6+ and Microsoft.Graph.Authentication
 2.42.0 or later.
-Register a [custom public client for delegated Graph PowerShell](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#use-your-own-application) with the Intune delegated scopes and broker or browser redirects. Set `AZD_SYSMON_GRAPH_CLIENT_ID` to its client ID and `AZD_SYSMON_GRAPH_ACCOUNT` to the intended administrator UPN before publishing or cleaning up Intune objects. New Intune receipts record the client ID and require the same client for subsequent publishing or cleanup. Older receipts remain usable with an explicitly selected client and the existing tenant, account, ownership, and assignment checks.
+Set `AZD_SYSMON_GRAPH_ACCOUNT` to the intended administrator UPN. The Intune helpers use `Connect-MgGraph -Scopes` and the SDK’s default Microsoft Graph Command Line Tools application, using the normal broker or browser when sign-in is needed. A consent administrator can approve the Intune delegated scopes for that application when needed.
+
+Intune receipts bind ownership to the tenant, administrator account, group, and exact Intune object. Receipts written by older versions remain usable under the same ownership checks.
 `AZURE_TENANT_ID` is verified against the AZD subscription before provisioning.
 A mismatched inherited Graph session fails closed. To deliberately replace it,
 run the Intune helper with `-AllowContextReplacement` after reviewing the tenant
-account, and client ID. Direct Intune helper calls also accept `-ExpectedClientId`. No authentication module is downloaded by the deployment hooks.
+and account. No authentication module is downloaded by the deployment hooks.

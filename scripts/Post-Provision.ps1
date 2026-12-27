@@ -138,14 +138,14 @@ if (ConvertTo-BooleanSetting (Get-AzdSetting 'AZD_SYSMON_CLIENT_AMA_TENANT_SCOPE
 
 if (ConvertTo-BooleanSetting (Get-AzdSetting 'AZD_SYSMON_DEPLOY_AMA_APPLICATION')) {
     Write-DeploymentState
-    & (Join-Path $PSScriptRoot 'Deploy-IntuneAmaApplication.ps1') -GroupId (Get-AzdSetting 'AZD_SYSMON_INTUNE_GROUP_ID') -TenantId $tenantId -ExpectedAccount (Get-AzdSetting 'AZD_SYSMON_GRAPH_ACCOUNT') -ExpectedClientId (Get-AzdSetting 'AZD_SYSMON_GRAPH_CLIENT_ID') -EnvironmentName $environmentName
+    & (Join-Path $PSScriptRoot 'Deploy-IntuneAmaApplication.ps1') -GroupId (Get-AzdSetting 'AZD_SYSMON_INTUNE_GROUP_ID') -TenantId $tenantId -ExpectedAccount (Get-AzdSetting 'AZD_SYSMON_GRAPH_ACCOUNT') -EnvironmentName $environmentName
     $state.intuneAmaApplication = $true
     Write-DeploymentState
 }
 
 if (ConvertTo-BooleanSetting (Get-AzdSetting 'AZD_SYSMON_DEPLOY_INTUNE')) {
     Write-DeploymentState
-    & (Join-Path $PSScriptRoot 'Deploy-IntuneRemediation.ps1') -GroupId (Get-AzdSetting 'AZD_SYSMON_INTUNE_GROUP_ID') -Configuration $configuration -TenantId $tenantId -ExpectedAccount (Get-AzdSetting 'AZD_SYSMON_GRAPH_ACCOUNT') -ExpectedClientId (Get-AzdSetting 'AZD_SYSMON_GRAPH_CLIENT_ID') -EnvironmentName $environmentName
+    & (Join-Path $PSScriptRoot 'Deploy-IntuneRemediation.ps1') -GroupId (Get-AzdSetting 'AZD_SYSMON_INTUNE_GROUP_ID') -Configuration $configuration -TenantId $tenantId -ExpectedAccount (Get-AzdSetting 'AZD_SYSMON_GRAPH_ACCOUNT') -EnvironmentName $environmentName
     $state.intuneRemediation = $true
     Write-DeploymentState
 }

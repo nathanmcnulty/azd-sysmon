@@ -12,7 +12,7 @@
       "phase": "deployment",
       "evidence": [
         {
-          "sha256": "f7efd5c0dba7211109784d9d905933abd9bd8aaa6f05e5648d5c61f33cc07741",
+          "sha256": "db695ccdc60f743be93ef27316f7a089d44b5410014705014c3d24b3f7f87e60",
           "path": "scripts/Deploy-IntuneRemediation.ps1"
         }
       ],
@@ -30,7 +30,7 @@
       "phase": "deployment",
       "evidence": [
         {
-          "sha256": "0431a5a00684b73131a98be37eeaad284fb8ecff38ae9beb896873940a3c2223",
+          "sha256": "4ce514f3a41a34997d4b287ce919422166ce520282ab1067779ed039b6dcd6c6",
           "path": "scripts/Deploy-IntuneAmaApplication.ps1"
         }
       ],

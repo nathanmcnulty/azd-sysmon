@@ -16,8 +16,8 @@ The template uses AZD environment values so the safe default is an empty optiona
 
 | Setting | Required companion | Effect |
 | --- | --- | --- |
-| `AZD_SYSMON_DEPLOY_INTUNE=true` | `AZD_SYSMON_INTUNE_GROUP_ID=<GUID>` and `AZD_SYSMON_GRAPH_ACCOUNT=<administrator UPN>` plus `AZD_SYSMON_GRAPH_CLIENT_ID=<application client GUID>` | Creates/updates the owned Graph beta Remediation and assigns it to exactly the specified group. |
-| `AZD_SYSMON_DEPLOY_AMA_APPLICATION=true` | Prepared MSI from `Build-AmaPackage.ps1`, group GUID, Graph account, and Graph client ID above | Publishes the pinned AMA client MSI as a required Intune application for that group. |
+| `AZD_SYSMON_DEPLOY_INTUNE=true` | `AZD_SYSMON_INTUNE_GROUP_ID=<GUID>` and `AZD_SYSMON_GRAPH_ACCOUNT=<administrator UPN>` | Creates/updates the owned Graph beta Remediation and assigns it to exactly the specified group. |
+| `AZD_SYSMON_DEPLOY_AMA_APPLICATION=true` | Prepared MSI from `Build-AmaPackage.ps1`, group GUID and Graph account above | Publishes the pinned AMA client MSI as a required Intune application for that group. |
 | `AZD_SYSMON_PUBLISH_LIVE_RESPONSE_LIBRARY=true` | MDE `Library.Manage` and `AZD_SYSMON_MDE_ACCOUNT=<administrator UPN>` | Uploads the generated Live Response script to the tenant library. It does not run it. |
 | `AZD_SYSMON_CLIENT_AMA_TENANT_SCOPE=true` | workspace ID plus `AZD_SYSMON_CONFIRM_TENANT_SCOPE=I_UNDERSTAND_TENANT_WIDE_SCOPE` | Creates/updates the named tenant monitored-object association. This is tenant-wide for client-installed AMA and is intentionally fail-closed. |
 | `AZD_SYSMON_REMOVE_CLIENT_AMA_ASSOCIATION=true` | confirmation string above | During `azd down`, removes only the recorded client AMA association. The monitored object is retained. |

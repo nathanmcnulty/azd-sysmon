@@ -7,7 +7,6 @@ param(
     [switch]$AdoptExisting,
     [string]$ExpectedAccount = $env:AZD_SYSMON_GRAPH_ACCOUNT,
     [string]$TenantId = $env:AZURE_TENANT_ID,
-    [string]$ExpectedClientId = $env:AZD_SYSMON_GRAPH_CLIENT_ID,
     [switch]$AllowContextReplacement,
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')][string]$EnvironmentName = 'default',
     [ValidateRange(1, 30)][int]$MaxPollAttempts = 16,
@@ -17,7 +16,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $templateRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Azd.Receipt.ps1')
-$graphClientId = Resolve-AzdSysmonGraphClientId $ExpectedClientId
 . (Join-Path $PSScriptRoot 'Ama.ComCleanup.ps1')
 if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $templateRoot 'config\ama-client-release.json' }
 if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) { throw "AMA release manifest was not found: $ManifestPath" }
@@ -80,7 +78,7 @@ if ([string]::IsNullOrWhiteSpace($TenantId) -or [string]::IsNullOrWhiteSpace($Ex
 Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.42.0 -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'vendor/Azd.GraphAuthentication/Azd.GraphAuthentication.psd1') -Force
 $requiredScopes = @('DeviceManagementApps.ReadWrite.All')
-Connect-AzdGraphSession -TenantId $TenantId -ExpectedAccount $ExpectedAccount -ExpectedClientId $graphClientId -Scopes $requiredScopes -ProbeUri '/v1.0/deviceAppManagement/mobileApps?$top=1&$select=id' -AllowInteractive -AllowContextReplacement:$AllowContextReplacement | Out-Null
+Connect-AzdGraphSession -TenantId $TenantId -ExpectedAccount $ExpectedAccount -Scopes $requiredScopes -ProbeUri '/v1.0/deviceAppManagement/mobileApps?$top=1&$select=id' -AllowInteractive -AllowContextReplacement:$AllowContextReplacement | Out-Null
 
 $graphRoot = 'https://graph.microsoft.com/v1.0/deviceAppManagement/mobileApps'
 $headers = @{ 'Content-Type' = 'application/json' }
@@ -280,7 +278,6 @@ function Write-AmaState {
         groupId = $GroupId
         tenantId = $TenantId
         account = $ExpectedAccount
-        graphClientId = $graphClientId.Guid
         environmentName = $EnvironmentName
         release = [string]$release.release
         packageSha256 = [string]$release.sha256
@@ -334,7 +331,7 @@ if ($app -and -not $AdoptExisting -and [string]$app.description -ne $marker) { t
 if ($app -and [string]$app.'@odata.type' -ne '#microsoft.graph.windowsMobileMSI') { throw "An application named '$displayName' is not a windowsMobileMSI application." }
 $appId = if ($appExisted) { [string]$app.id }
 $statePath = Join-Path $templateRoot ".azure/$EnvironmentName/azd-sysmon-ama-application-state.json"
-$priorAdoption = Get-AzdPriorAdoption -Path $statePath -ObjectType 'intune-windows-msi-application' -ActiveStatuses @('created','assigned') -GraphClientId $graphClientId -Target @{
+$priorAdoption = Get-AzdPriorAdoption -Path $statePath -ObjectType 'intune-windows-msi-application' -ActiveStatuses @('created','assigned') -Target @{
     applicationId = $appId; groupId = $GroupId; tenantId = $TenantId; account = $ExpectedAccount; environmentName = $EnvironmentName
 }
 $adoptedExisting = $priorAdoption -or ($appExisted -and $AdoptExisting)

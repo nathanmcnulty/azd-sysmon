@@ -5,7 +5,7 @@ The template is self-contained. Deployments never fetch source from the private
 
 | Component | Version | Source revision | Consumer |
 | --- | --- | --- | --- |
-| `graph-delegated-authentication` | `1.2.0` | `7a9acb61881b9be057f17e8c39d97ca9f68c0679` | Intune publisher |
+| `graph-delegated-authentication` | `1.3.0` | `a62e59c6d1e0bd519f8c2c9e82c2aa76fa70d345` | Intune publisher |
 | `deployment-validation` | `2.0.1` | `7a9acb61881b9be057f17e8c39d97ca9f68c0679` | Local artifact inspector |
 
 `azd-components.lock.json` records the canonical source repository, component
@@ -15,13 +15,13 @@ The canonical portfolio registry tracks the public consumer at
 `nathanmcnulty/azd-sysmon`. Keep the registry entry aligned with this repository
 when the component baseline or canonical checkout changes.
 
-Graph authentication binds Intune operations to the configured app client ID. When updating deployment validation, align the version, source revision, and file hashes pinned by `scripts/Test-DeploymentArtifacts.ps1` with the reviewed component.
+Graph authentication checks the selected tenant, administrator account, and Intune scopes. When updating deployment validation, align the version, source revision, and file hashes pinned by `scripts/Test-DeploymentArtifacts.ps1` with the reviewed component.
 
 Maintainers with an `azd-reference` checkout can update explicitly:
 
 ```powershell
 & ../azd-reference/tooling/Sync-AzdComponent.ps1 `
-    -Component graph-delegated-authentication -Revision 7a9acb61881b9be057f17e8c39d97ca9f68c0679 `
+    -Component graph-delegated-authentication -Revision a62e59c6d1e0bd519f8c2c9e82c2aa76fa70d345 `
     -TargetPath <azd-sysmon-directory>
 & ../azd-reference/tooling/Sync-AzdComponent.ps1 `
     -Component deployment-validation -Revision 7a9acb61881b9be057f17e8c39d97ca9f68c0679 `
